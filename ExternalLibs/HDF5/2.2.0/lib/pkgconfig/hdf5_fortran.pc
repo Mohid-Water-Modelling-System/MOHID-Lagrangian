@@ -1,0 +1,16 @@
+prefix=D:/a/hdf5/hdf5/install/ci-StdShar-Intel
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+moddir=${prefix}/mod/shared
+
+Name: hdf5_fortran
+Description: HDF5 (Hierarchical Data Format 5) Software Library
+Version: 2.2.0
+
+Cflags: -I${includedir} -I${moddir}
+Fflags: -I${moddir}
+Libs: -L${libdir} -lhdf5_fortran
+Requires: hdf5 = 2.2.0
+Libs.private: -lhdf5_f90cstub
+Requires.private: hdf5 = 2.2.0
