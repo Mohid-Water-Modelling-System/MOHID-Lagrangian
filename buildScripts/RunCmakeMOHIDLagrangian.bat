@@ -15,8 +15,8 @@ if not exist %build_dir% mkdir %build_dir%
 cd %build_dir%
 copy CMakeLists.txt %build_dir%\
 rem run cmake to build the libs
-rem cmake .. -DCMAKE_GENERATOR_PLATFORM=x64 -DCMAKE_BUILD_TYPE="RELEASE" -DCMAKE_Fortran_COMPILER="C:\\PROGRA~2\\Intel\\oneAPI\\compiler\\latest\\bin\\ifx.exe"
-cmake .. -DCMAKE_GENERATOR_PLATFORM=x64 -DCMAKE_BUILD_TYPE="RELEASE" -DCMAKE_GENERATOR_TOOLSET="v143,fortran=ifort"
+rem cmake .. -DCMAKE_GENERATOR_PLATFORM=x64 -DCMAKE_BUILD_TYPE="RELEASE" -DCMAKE_GENERATOR_TOOLSET="v143,fortran=ifort"
+cmake .. -G "Visual Studio 18 2026" -DCMAKE_GENERATOR_PLATFORM=x64 -DCMAKE_BUILD_TYPE="RELEASE" -DCMAKE_GENERATOR_TOOLSET="v145,fortran=ifx"
 
 cd ..
 
