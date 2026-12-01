@@ -90,7 +90,7 @@ ELSEIF (${CMAKE_Fortran_COMPILER_ID} MATCHES "Intel" OR Fortran_COMPILER_NAME MA
      # Flags for WINDOWS (Slash /)
      # It works both for ifort and ifx but in Windows
      message(STATUS ">> Configuring Intel flags for WINDOWS (/Qopenmp...)")
-     set(FORTRAN_FLAGS "/Qopenmp /fpp /heap-arrays /nostandard-realloc-lhs /real-size:64 /double-size:64 ${EXTRA_FLAGS}")
+     set(FORTRAN_FLAGS "/Qopenmp /fpp /heap-arrays /nostandard-realloc-lhs /real-size:64 /double-size:64 /libs:dll ${EXTRA_FLAGS}")
      set(DEBUG_FLAGS   "/Od /debug:all /check:all /Qtrapuv /warn:nointerfaces ${EXTRA_FLAGS}")
      set(REL_FLAGS     "/O3 ${EXTRA_FLAGS}")
 
