@@ -1,2 +1,2 @@
-PlatformToolSet=v143:VCToolArchitecture=Native64Bit:VCToolsVersion=14.44.35207:TargetPlatformVersion=10.0.26100.0:
-RELEASE|x64|C:\Users\UsrXModel1\Documents\02_TRABALLO\03_MODELOS\02_MOHID_LAGRANGIAN\MOHID-Lagrangian\ExternalLibs\datetime-fortran\build\|
+PlatformToolSet=v145:VCToolArchitecture=Native64Bit:VCToolsVersion=14.52.37025:VCServicingVersionATL=14.52.37029:VCServicingVersionCrtHeaders=14.52.37029:VCServicingVersionCompilers=14.52.37029:TargetPlatformVersion=10.0.26100.0:
+RELEASE|x64|C:\Users\sapin\Documents\03_MODELOS\ML_DEV\ExternalLibs\datetime-fortran\build\|

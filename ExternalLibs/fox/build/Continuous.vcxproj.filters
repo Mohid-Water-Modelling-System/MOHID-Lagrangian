@@ -1,17 +1,17 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <CustomBuild Include="C:\Users\UsrXModel1\Documents\02_TRABALLO\03_MODELOS\02_MOHID_LAGRANGIAN\MOHID-Lagrangian\ExternalLibs\fox\build\CMakeFiles\e772bec3dbe3a6b2491c71254e8e2d2f\Continuous.rule">
+    <CustomBuild Include="C:\Users\sapin\Documents\03_MODELOS\ML_DEV\ExternalLibs\fox\build\CMakeFiles\acf839e72b93f8f8823281bb04a63b3b\Continuous.rule">
       <Filter>CMake Rules</Filter>
     </CustomBuild>
-    <CustomBuild Include="C:\Users\UsrXModel1\Documents\02_TRABALLO\03_MODELOS\02_MOHID_LAGRANGIAN\MOHID-Lagrangian\ExternalLibs\fox\CMakeLists.txt" />
+    <CustomBuild Include="C:\Users\sapin\Documents\03_MODELOS\ML_DEV\ExternalLibs\fox\CMakeLists.txt" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="C:\Users\UsrXModel1\Documents\02_TRABALLO\03_MODELOS\02_MOHID_LAGRANGIAN\MOHID-Lagrangian\ExternalLibs\fox\build\CMakeFiles\Continuous" />
+    <None Include="C:\Users\sapin\Documents\03_MODELOS\ML_DEV\ExternalLibs\fox\build\CMakeFiles\Continuous" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="CMake Rules">
-      <UniqueIdentifier>{2D358509-B57F-3428-AADE-B9771DEFED8F}</UniqueIdentifier>
+      <UniqueIdentifier>{2F190D88-9B22-3AAF-BCC6-C45092887BA8}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>
