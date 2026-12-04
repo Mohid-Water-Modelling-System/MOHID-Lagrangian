@@ -70,11 +70,9 @@ Module ModuleField4D
                                        NETCDFReadGrid2D, NETCDFReadTime,                &
                                        NETCDFGetDimensions, NETCDFReadData,             &
                                        NETCDFReadVert, NETCDFWithVert
-#ifdef _USE_NIX
+    
     use netcdf
-#else
-    use netcdf90
-#endif
+
 #endif
     use ModuleTimeSerie
     use ModuleTask2000,         only : Task2000Level               

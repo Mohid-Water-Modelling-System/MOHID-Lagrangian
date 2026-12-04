@@ -84,6 +84,8 @@ Module ModuleHDF5
     public  ::  GetHDF5FileOkToRead
     public  ::  GetHDF5DataTypeID
     public  ::  GetHDF5FileName
+    public  ::  GetHDF5AllDataSetsOK
+    public  ::  GetHDF5ItemName
 
 #ifdef _GUI_
     public  :: HDF5InquireFile
@@ -95,6 +97,7 @@ Module ModuleHDF5
 #endif
 
     public  :: HDF5ReadGenericRealAttribute
+    public  :: HDF5ReadGenericStringAttribute
     public  :: HDF5UpdateGenericRealAttribute
     
     !Management
@@ -183,7 +186,7 @@ Module ModuleHDF5
         character(StringLength)                     :: GroupName
         character(StringLength)                     :: ItemName
         integer                                     :: Rank
-        integer                                     :: NumType
+        integer(HID_T)                              :: NumType
         integer, dimension(7)                       :: Dims
     end type T_HDF5_DATA_ITEM
     
@@ -268,7 +271,7 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer(4)                                  :: STAT_CALL
         integer                                     :: STAT_, ready_
-        logical                                     :: HDF5Stop_
+        logical                                     :: HDF5Stop_, Exist
         
         !Begin-----------------------------------------------------------------
 
@@ -318,6 +321,14 @@ Module ModuleHDF5
                 endif
                 
             elseif  (Access == HDF5_READ_) then
+                
+                !write(*,*)'HDF5 file :'//trim(FileName)
+                inquire(FILE = trim(FileName), EXIST = Exist)
+                if (.not. Exist) then
+                    write(*,*)'HDF5 file does not exist:'//trim(FileName)
+                    stop 'ConstructHDF5 - ModuleHDF5 - ERR50'
+                endif                
+                
                 call h5fopen_f (trim(FileName), ACCESS_FLAGS = H5F_ACC_RDONLY_F,               &
                                 FILE_ID = Me%FileID, HDFERR = STAT_CALL)
                 if (STAT_CALL /= SUCCESS_) then
@@ -329,6 +340,13 @@ Module ModuleHDF5
                     endif                        
                 endif
             elseif  (Access == HDF5_READWRITE_) then
+                
+                inquire(FILE = trim(FileName), EXIST = Exist)
+                if (.not. Exist) then
+                    write(*,*)'HDF5 file does not exist:'//trim(FileName)
+                    stop 'ConstructHDF5 - ModuleHDF5 - ERR60'
+                endif                                
+                
                 call h5fopen_f (trim(FileName), ACCESS_FLAGS = H5F_ACC_RDWR_F,                &
                                 FILE_ID = Me%FileID, HDFERR = STAT_CALL)
                 if (STAT_CALL /= SUCCESS_) then
@@ -529,7 +547,7 @@ Module ModuleHDF5
         integer(HID_T)                              :: space_id
         integer(HID_T)                              :: attr_id1, attr_id2, attr_id3
         integer(HSIZE_T), dimension(7)              :: dims
-        integer(HID_T)                              :: STAT_CALL
+         integer                                         :: STAT_CALL
         INTEGER(HID_T)                              :: new_type_id
 
         !Creates data space for Minimum and Maximum attributes
@@ -630,7 +648,7 @@ Module ModuleHDF5
         integer(HID_T)                              :: space_id
         integer(HID_T)                              :: attr_id1, attr_id2
         integer(HSIZE_T), dimension(7)              :: dims
-        integer(HID_T)                              :: STAT_CALL
+         integer                                         :: STAT_CALL
 
 
         !Creates data space for Average and Radius attributes
@@ -677,9 +695,9 @@ Module ModuleHDF5
         
         !Local-----------------------------------------------------------------
         integer(HID_T)                              :: attr_id
-        integer(HID_T)                              :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HSIZE_T), dimension(7)              :: dims
-        real                                        :: OldValue = 0
+        real(4)                                     :: OldValue = 0
 
         !Opens Minimum attribute
         call h5aopen_name_f (ID, "Minimum", attr_id, STAT_CALL)
@@ -1252,10 +1270,10 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                         :: Rank
         integer(HID_T)                                  :: NumType
         integer(HID_T)                                  :: space_id
-        integer(HID_T)                                  :: STAT_CALL
+        integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, prp_id, gr_id
         character(StringLength)                         :: AuxChar
         real(4)                                         :: Minimum, Maximum
@@ -1356,10 +1374,10 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                         :: Rank
         integer(HID_T)                                  :: NumType
         integer(HID_T)                                  :: space_id
-        integer(HID_T)                                  :: STAT_CALL
+        integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, prp_id, gr_id
         character(StringLength)                         :: AuxChar
         real(4)                                         :: Minimum, Maximum
@@ -1460,10 +1478,10 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                         :: Rank
         integer(HID_T)                                  :: NumType
         integer(HID_T)                                  :: space_id
-        integer(HID_T)                                  :: STAT_CALL
+        integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, prp_id, gr_id
         character(StringLength)                         :: AuxChar
         real(4)                                         :: Minimum, Maximum
@@ -1572,10 +1590,10 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
         integer(HID_T)                                  :: space_id
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, prp_id, gr_id
         character(StringLength)                         :: AuxChar
         real(4)                                         :: Minimum, Maximum
@@ -1670,7 +1688,7 @@ Module ModuleHDF5
 
     subroutine HDF5WriteDataR8_2D (HDF5ID, GroupName, Name, Units,                   &
                                    Array2D, OutputNumber, STAT)
-
+    
         !Arguments-------------------------------------------------------------
         integer                                         :: HDF5ID
         character(len=*)                                :: GroupName
@@ -1679,38 +1697,38 @@ Module ModuleHDF5
         real(8), dimension(:, :)   , pointer            :: Array2D
         integer, optional                               :: OutputNumber
         integer, optional                               :: STAT
-
+    
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
         integer(HID_T)                                  :: space_id
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, prp_id, gr_id
         character(StringLength)                         :: AuxChar
         real(4)                                         :: Minimum, Maximum
         logical                                         :: AllocateMatrix
-
-
+    
+    
         STAT_ = UNKNOWN_
-
+    
         call Ready (HDF5ID, ready_)
-
+    
         if (ready_ .EQ. IDLE_ERR_) then
-
+    
             NumType = H5T_NATIVE_DOUBLE 
-
+    
             Rank    = 2
-
-
+    
+    
             Minimum = minival(Array2D,Me%Limits2D)
             Maximum = maxival(Array2D,Me%Limits2D)
-
-
+    
+    
             dims(1) = Me%Limits%IUB - Me%Limits%ILB + 1
             dims(2) = Me%Limits%JUB - Me%Limits%JLB + 1
-
+    
             !Creates the dataset with default properties
             if (present(OutputNumber)) then
                 call ConstructDSName (Name, OutputNumber, AuxChar)
@@ -1730,7 +1748,7 @@ Module ModuleHDF5
                 
             else if (Me%AuxMatrixes%dims_R8_2D(1) /= dims (1) .or.                      &
                      Me%AuxMatrixes%dims_R8_2D(2) /= dims (2)) then
-
+    
                 deallocate(Me%AuxMatrixes%DataR8_2D)
                 nullify   (Me%AuxMatrixes%DataR8_2D)
                 
@@ -1745,7 +1763,7 @@ Module ModuleHDF5
             endif
         
             call SetMatrixValue(Me%AuxMatrixes%DataR8_2D, Me%Limits2D, Array2D)
-
+    
             !Writes the data to the file
             call h5dwrite_f  (dset_id, NumType,                                         &
                               Me%AuxMatrixes%DataR8_2D,                                 &
@@ -1754,24 +1772,25 @@ Module ModuleHDF5
             
             !Creates attributes
             call CreateMinMaxAttribute (dset_id, Units, Minimum, Maximum)
-
+    
             !Updates attributes of Group
             call UpdateMinMaxAttribute (gr_id, Minimum, Maximum)
-
+    
             !Closes Group, Releases Dset, etc
             call FinishWrite (space_id, prp_id, gr_id, dset_id)
-
+    
             STAT_ = SUCCESS_
-
+    
         else
-
+    
             STAT_ = ready_
-
+    
         endif
-
+    
         if (present(STAT)) STAT = STAT_
-
+    
     end subroutine HDF5WriteDataR8_2D
+                                   
     
     !--------------------------------------------------------------------------
 
@@ -1790,10 +1809,10 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
         integer(HID_T)                                  :: space_id
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, prp_id, gr_id
         character(StringLength)                         :: AuxChar
         real(4)                                         :: Minimum, Maximum
@@ -1894,17 +1913,17 @@ Module ModuleHDF5
         character(len=*)                                :: GroupName
         character(len=*)                                :: Name
         character(len=*)                                :: Units
-        integer(HID_T), dimension(:)      , pointer     :: Array1D
+        integer, dimension(:)      , pointer            :: Array1D
         integer, optional                               :: OutputNumber
         integer, optional                               :: STAT
 
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
         integer(HID_T)                                  :: space_id
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, prp_id, gr_id
         character(StringLength)                         :: AuxChar
         real(4)                                         :: Minimum, Maximum
@@ -1996,17 +2015,17 @@ Module ModuleHDF5
         character(len=*)                                :: GroupName
         character(len=*)                                :: Name
         character(len=*)                                :: Units
-        integer(HID_T), dimension(:, :)   , pointer     :: Array2D
+        integer,        dimension(:, :)   , pointer     :: Array2D
         integer, optional                               :: OutputNumber
         integer, optional                               :: STAT
 
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
         integer(HID_T)                                  :: space_id
-        integer(HID_T)                                         :: STAT_CALL
+        integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, prp_id, gr_id
         character(StringLength)                         :: AuxChar
         real(4)                                         :: Minimum, Maximum
@@ -2101,17 +2120,17 @@ Module ModuleHDF5
         character(len=*)                                :: GroupName
         character(len=*)                                :: Name
         character(len=*)                                :: Units
-        integer(HID_T), dimension(:, :, :), pointer     :: Array3D
+        integer, dimension(:, :, :), pointer            :: Array3D
         integer, optional                               :: OutputNumber
         integer, optional                               :: STAT
 
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
         integer(HID_T)                                  :: space_id
-        integer(HID_T)                                         :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, prp_id, gr_id
         character(StringLength)                         :: AuxChar
         real(4)                                         :: Minimum, Maximum
@@ -2207,7 +2226,8 @@ Module ModuleHDF5
                              NumType, GroupName, ItemName)
 
         !Arguments-------------------------------------------------------------
-        integer (HID_T)                             :: FileID, Rank, space_id
+        integer (HID_T)                             :: FileID, space_id
+        integer                                     :: Rank
         integer (HID_T)                             :: prp_id, gr_id, dset_id, NumType
         integer (HSIZE_T), dimension(7)             :: dims
         character(len=*)                            :: GroupName
@@ -2242,8 +2262,13 @@ Module ModuleHDF5
             stop 'PrepareWrite - ModuleHDF5 - ERR03'
         endif
         !Sets the compression
+#ifdef _SEWERGEMSENGINECOUPLER_
+        call h5pset_deflate_f(prp_id, 2, STAT_CALL) 
+        if (STAT_CALL /= SUCCESS_) stop 'PrepareWrite - ModuleHDF5 - ERR04'
+#else
         call h5pset_deflate_f(prp_id, 6, STAT_CALL) 
         if (STAT_CALL /= SUCCESS_) stop 'PrepareWrite - ModuleHDF5 - ERR04'
+#endif _SEWERGEMSENGINECOUPLER_
 
         !Verifies if group exists, if not create it
         call CheckGroupExistence (FileID, GroupName)
@@ -2251,7 +2276,7 @@ Module ModuleHDF5
         !Opens the Group
         call h5gopen_f (FileID, GroupName, gr_id, STAT_CALL)
         if (STAT_CALL /= SUCCESS_) stop 'PrepareWrite - ModuleHDF5 - ERR05'
-
+        
         !Creates the dataset with default properties
         call h5dcreate_f(gr_id, ItemName, NumType, space_id, dset_id,  STAT_CALL, prp_id) 
         if (STAT_CALL /= SUCCESS_)then
@@ -2272,8 +2297,8 @@ Module ModuleHDF5
         logical, optional, intent(in)               :: CreateMinMaxAttributes
 
         !Local-----------------------------------------------------------------
-        integer(HID_T)                              :: nmembers    
-        integer(HID_T)                              :: STAT_CALL
+        integer                                     :: nmembers    
+        integer                                     :: STAT_CALL
         character(StringLength)                     :: ParentGroupName
         integer  (HID_T)                            :: gr_id
         logical                                     :: lCreateMinMaxAttributes
@@ -2333,7 +2358,7 @@ Module ModuleHDF5
         integer (HID_T)                             :: dset_id
 
         !Local-----------------------------------------------------------------
-        integer(HID_T)                              :: STAT_CALL
+         integer                                         :: STAT_CALL
 
         !Closes property list
         call h5pclose_f  (prp_id, STAT_CALL) 
@@ -2370,9 +2395,9 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, gr_id
         character(StringLength)                         :: AuxChar
         logical                                         :: AllocateMatrix
@@ -2468,9 +2493,9 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, gr_id
         character(StringLength)                         :: AuxChar
         logical                                         :: AllocateMatrix
@@ -2572,9 +2597,9 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, gr_id
         character(StringLength)                         :: AuxChar
         logical                                         :: AllocateMatrix
@@ -2686,9 +2711,9 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, gr_id
         character(StringLength)                         :: AuxChar
         logical                                         :: AllocateMatrix
@@ -2715,8 +2740,11 @@ Module ModuleHDF5
             endif
 
             call h5dopen_f (gr_id, trim(adjustl(AuxChar)), dset_id, STAT_CALL)
-            if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadDataR8_1D - ModuleHDF5 - ERR20'
-            
+            if (STAT_CALL /= SUCCESS_) then
+                write(*,*)"Error opening HDF5 dataset", trim(adjustl(AuxChar))
+                write(*,*)"HDF5 filename : ", trim(adjustl(Me%Filename))
+                stop 'HDF5ReadDataR8_1D - ModuleHDF5 - ERR20'
+            endif
             AllocateMatrix = .false.
                                
             if (.not.Associated(Me%AuxMatrixes%DataR8_1D)) then
@@ -2786,9 +2814,9 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, gr_id
         character(StringLength)                         :: AuxChar
         logical                                         :: AllocateMatrix
@@ -2890,9 +2918,9 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, gr_id
         character(StringLength)                         :: AuxChar
         logical                                         :: AllocateMatrix
@@ -2953,7 +2981,11 @@ Module ModuleHDF5
             call h5dread_f   (dset_id, NumType,                                         &
                               Me%AuxMatrixes%DataR8_3D,                                 &
                               dims, STAT_CALL)
-            if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadDataR8_3D - ModuleHDF5 - ERR30'
+            if (STAT_CALL /= SUCCESS_) then
+                write(*,*) 'GroupName =', trim(GroupName)
+                write(*,*) 'Name      =', trim(AuxChar  )
+                stop 'HDF5ReadDataR8_3D - ModuleHDF5 - ERR30'
+            endif
 
             call SetMatrixValue(Array3D, Me%Limits3D, Me%AuxMatrixes%DataR8_3D)
                              
@@ -2994,9 +3026,9 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, gr_id
         character(StringLength)                         :: AuxChar
         logical                                         :: AllocateMatrix
@@ -3093,9 +3125,9 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
-        integer(HID_T)                                         :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, gr_id
         character(StringLength)                         :: AuxChar
         logical                                         :: AllocateMatrix
@@ -3197,9 +3229,9 @@ Module ModuleHDF5
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(HSIZE_T), dimension(7)                  :: dims
-        integer(HID_T)                                  :: Rank
+        integer                                        :: Rank
         integer(HID_T)                                  :: NumType
-        integer(HID_T)                                         :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T)                                  :: dset_id, gr_id
         character(StringLength)                         :: AuxChar
         logical                                         :: AllocateMatrix
@@ -3228,7 +3260,14 @@ Module ModuleHDF5
             endif
 
             call h5dopen_f (gr_id, trim(adjustl(AuxChar)), dset_id, STAT_CALL)
-            if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadDataI4_3D - ModuleHDF5 - ERR05f'
+            if (STAT_CALL /= SUCCESS_) then
+                
+                
+                stop 'HDF5ReadDataI4_3D - ModuleHDF5 - ERR05f'
+                
+                
+                
+            endif
 
             
             AllocateMatrix = .false.
@@ -3316,16 +3355,18 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank, rank_out
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id, rank_out
+        integer                                         :: Rank
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: class_id
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_out
         integer(HSIZE_T ), dimension(:), allocatable    :: count_out
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         integer(HID_T), dimension(:),       pointer     :: iArray1D
         integer(HID_T), dimension(:, :),    pointer     :: iArray2D
-        integer(HID_T), dimension(:, :, :), pointer     :: iArray3D
+        integer,        dimension(:, :, :), pointer     :: iArray3D
         logical                                         :: TryToRead_
         character(StringLength)                         :: AuxChar
 
@@ -3539,13 +3580,14 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank, rank_out
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id, rank_out
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         ::  rank, class_id
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_out
         integer(HSIZE_T ), dimension(:), allocatable    :: count_out
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -3699,13 +3741,14 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank, rank_out
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id,  rank_out
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: rank,class_id
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_out
         integer(HSIZE_T ), dimension(:), allocatable    :: count_out
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -3882,13 +3925,14 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank, rank_out
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id,  rank_out
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: rank, class_id
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_out
         integer(HSIZE_T ), dimension(:), allocatable    :: count_out
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -4069,13 +4113,14 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank, rank_out
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id, rank_out
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: rank, class_id
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_out
         integer(HSIZE_T ), dimension(:), allocatable    :: count_out
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -4229,13 +4274,14 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank, rank_out
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id,  rank_out
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: rank, class_id
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_out
         integer(HSIZE_T ), dimension(:), allocatable    :: count_out
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -4263,7 +4309,9 @@ Module ModuleHDF5
 
             !Opens the Dataset
             call h5dopen_f      (gr_id, trim(adjustl(AuxChar)), dset_id, STAT_CALL)
-            if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadWindowR8_2D - ModuleHDF5 - ERR20'
+            if (STAT_CALL /= SUCCESS_) then
+                stop 'HDF5ReadWindowR8_2D - ModuleHDF5 - ERR20'
+            endif
 
                 !Gets the data type id
             call h5dget_type_f (dset_id, datatype_id, STAT_CALL)
@@ -4352,7 +4400,12 @@ Module ModuleHDF5
             call h5dread_f (dset_id, NumType, Array2D(lower_bound(1):upper_bound(1), &
                                                       lower_bound(2):upper_bound(2)),&
                             dims_mem, STAT_CALL, memspace_id, space_id)
-            if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadWindowR8_2D - ModuleHDF5 - ERR120'
+            if (STAT_CALL /= SUCCESS_) then
+                write(*,*) 'Name= ', Name
+                write(*,*) 'GroupName= ', GroupName
+                write(*,*) 'Filename= ', trim(Me%Filename)
+                stop 'HDF5ReadWindowR8_2D - ModuleHDF5 - ERR120'
+            endif
 
             !Deallocates temporary matrixes
             deallocate (offset_in )
@@ -4411,13 +4464,14 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank, rank_out
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id, rank_out
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: rank, class_id
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_out
         integer(HSIZE_T ), dimension(:), allocatable    :: count_out
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -4459,7 +4513,9 @@ Module ModuleHDF5
 
                 !Gets the data type id
             call h5dget_type_f (dset_id, datatype_id, STAT_CALL)
-            if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadWindowR8_3D - ModuleHDF5 - ERR30'
+            if (STAT_CALL /= SUCCESS_) then
+                stop 'HDF5ReadWindowR8_3D - ModuleHDF5 - ERR30'
+            endif
 
             call h5tget_class_f(datatype_id, class_id, STAT_CALL) 
             if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadWindowR8_3D - ModuleHDF5 - ERR40'
@@ -4550,8 +4606,24 @@ Module ModuleHDF5
                                                       lower_bound(2):upper_bound(2), &
                                                       lower_bound(3):upper_bound(3)),&
                             dims_mem, STAT_CALL, memspace_id, space_id)
-            if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadWindowR8_3D - ModuleHDF5 - ERR130'
-
+            if (STAT_CALL /= SUCCESS_) then
+                write (*,*) "FileName      =", trim(Me%FileName)
+                write (*,*) "GroupName     =", trim(GroupName)
+                write (*,*) "DataSet       =", trim(AuxChar)                   
+                write (*,*) "dset_id       =", dset_id       
+                write (*,*) "NumType       =", NumType       
+                write (*,*) "lower_bound(1)=", lower_bound(1)
+                write (*,*) "upper_bound(1)=", upper_bound(1)
+                write (*,*) "lower_bound(2)=", lower_bound(2)
+                write (*,*) "upper_bound(2)=", upper_bound(2)
+                write (*,*) "lower_bound(3)=", lower_bound(3)
+                write (*,*) "upper_bound(3)=", upper_bound(3)
+                write (*,*) "dims_mem      =", dims_mem      
+                write (*,*) "STAT_CALL     =", STAT_CALL     
+                write (*,*) "memspace_id   =", memspace_id   
+                write (*,*) "space_id      =", space_id      
+                stop 'HDF5ReadWindowR8_3D - ModuleHDF5 - ERR130'
+            endif
             !Deallocates temporary matrixes
             deallocate (offset_in )
             deallocate (count_in  )
@@ -4609,13 +4681,14 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank, rank_out
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id, rank_out
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: rank, class_id
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_out
         integer(HSIZE_T ), dimension(:), allocatable    :: count_out
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -4769,13 +4842,14 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank, rank_out
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id, rank_out
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: rank, class_id
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_out
         integer(HSIZE_T ), dimension(:), allocatable    :: count_out
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         integer, dimension(:, :, :)   , pointer         :: Array3D
         
@@ -4985,13 +5059,14 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank, rank_out
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id, rank_out
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: rank, class_id
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_out
         integer(HSIZE_T ), dimension(:), allocatable    :: count_out
-        integer(HID_T)                                  :: STAT_CALL
+        integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -5173,11 +5248,12 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: class_id, rank
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -5333,11 +5409,12 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: class_id, rank
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
-        integer(HID_T)                                  :: STAT_CALL
+        integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -5486,11 +5563,12 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: class_id, rank
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -5624,11 +5702,12 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: class_id, rank
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -5784,11 +5863,12 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: class_id, rank
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -5938,11 +6018,12 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: class_id, rank
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -6076,11 +6157,12 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: class_id, rank
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -6236,11 +6318,12 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: class_id, rank
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -6400,11 +6483,12 @@ Module ModuleHDF5
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
         integer(HSIZE_T), dimension(7)                  :: dims_mem
         integer(HID_T)                                  :: dset_id, gr_id, datatype_id
-        integer(HID_T)                                  :: space_id, rank
-        integer(HID_T)                                  :: memspace_id, NumType, class_id
+        integer(HID_T)                                  :: space_id
+        integer(HID_T)                                  :: memspace_id, NumType
+        integer                                         :: class_id, rank
         integer(HSSIZE_T), dimension(:), allocatable    :: offset_in
         integer(HSIZE_T ), dimension(:), allocatable    :: count_in
-        integer(HID_T)                                  :: STAT_CALL
+         integer                                         :: STAT_CALL
         character(StringLength)                         :: AuxChar
         
         !Begin-----------------------------------------------------------------
@@ -6525,7 +6609,7 @@ Module ModuleHDF5
         integer, optional                           :: STAT
 
         !Local-----------------------------------------------------------------
-        integer(HID_T)                              :: STAT_
+        integer                                     :: STAT_
         integer                                     :: ready_
 
         STAT_ = UNKNOWN_
@@ -6682,7 +6766,8 @@ Module ModuleHDF5
         character(len=*)                            :: FileName
 
         !Local-----------------------------------------------------------------
-        integer                                     :: FileID, STAT_CALL    
+        integer                                     :: STAT_CALL    
+        INTEGER(HID_T)                              :: FileID
         
         !Local-----------------------------------------------------------------
     
@@ -6697,7 +6782,7 @@ Module ModuleHDF5
             GetHDF5FileOkToRead = .true.
             
         else
-            
+            write(*,*) 'Not able to read file',trim(FileName)
             GetHDF5FileOkToRead = .false.
         
         endif                                                
@@ -6735,12 +6820,12 @@ Module ModuleHDF5
         !Arguments-------------------------------------------------------------
         integer                                     :: HDF5ID
         character(len=*)                            :: GroupName
-        integer(HID_T), intent(OUT)                 :: nItems    
+        integer, intent(OUT)                        :: nItems    
         integer, optional                           :: STAT
 
         !Local-----------------------------------------------------------------
         integer                                     :: STAT_, ready_
-        integer(HID_T)                              :: STAT_CALL
+        integer                                     :: STAT_CALL
         integer(HID_T)                              :: gr_id
         
 
@@ -6797,7 +6882,8 @@ Module ModuleHDF5
         integer,  intent(OUT), optional             :: STAT
 
         !Local-----------------------------------------------------------------
-        integer(HID_T)                              :: gr_id, space_id, dset_id, rank
+        integer(HID_T)                              :: gr_id, space_id, dset_id
+        integer                                     :: rank
         integer(HSIZE_T), dimension(7)              :: dims, maxdims
 
 
@@ -6824,14 +6910,15 @@ Module ModuleHDF5
            !Opens the group
             call h5gopen_f (Me%FileID, GroupName, gr_id, STAT_CALL)
             if (STAT_CALL /= SUCCESS_) then
-                write(*,*) 'Group name not present in the hdf5 input file', GroupName
+                write(*,*) 'Filename = ' , trim(Me%FileName)
+                write(*,*) 'Group name not present in the hdf5 input file =', GroupName
                 stop 'GetHDF5ArrayDimensions - ModuleHDF5 - ERR10'
             endif
             
             !Opens the Dataset
             call h5dopen_f          (gr_id, ItemName_, dset_id, STAT_CALL)
             if (STAT_CALL /= SUCCESS_) then
-                write(*,*) 'DataSet name not present in the hdf5 input file', ItemName_                        
+                write(*,*) 'DataSet name not present in the hdf5 input file =', ItemName_                        
                 stop 'GetHDF5ArrayDimensions - ModuleHDF5 - ERR20'            
             endif 
             
@@ -6907,7 +6994,8 @@ Module ModuleHDF5
         integer,  intent(OUT), optional             :: STAT
 
         !Local-----------------------------------------------------------------
-        integer(HID_T)                              :: gr_id, space_id, dset_id, rank
+        integer(HID_T)                              :: gr_id, space_id, dset_id
+        integer                                     :: rank
 
         !Local-----------------------------------------------------------------
         integer                                     :: STAT_, ready_, STAT_CALL
@@ -6991,13 +7079,13 @@ Module ModuleHDF5
 
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
-        integer(HID_T)                                  :: STAT_CALL, rank_
+         integer                                        :: STAT_CALL, rank_
         integer(HID_T)                                  :: gr_id
         integer(HID_T)                                  :: dset_id
         integer(HID_T)                                  :: space_id
         !integer(HID_T)                                  :: class_id, size, datatype_id
         integer(HSIZE_T), dimension(7)                  :: dims, maxdims
-        integer(HID_T)                                  :: GroupType
+        integer                                         :: GroupType
         integer(HID_T)                                  :: attr_id, type_id
         character(len=StringLength)                     :: Units_
 
@@ -7011,6 +7099,8 @@ Module ModuleHDF5
            
             call h5gopen_f       (Me%FileID, trim(adjustl(FatherGroupName)), gr_id, STAT_CALL)
             if (STAT_CALL /= SUCCESS_) then
+                write(*,*) "FileName",trim(Me%FileName)
+                write(*,*) 'FatherGroupName =', trim(FatherGroupName)
                 stop 'GetHDF5GroupID - ModuleHDF5 - ERR10'
             endif
                     
@@ -7100,14 +7190,14 @@ Module ModuleHDF5
 
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
-        integer(HID_T)                                  :: STAT_CALL
+        integer                                         :: STAT_CALL
         integer(HID_T)                                  :: gr_id
         integer(HID_T)                                  :: dset_id
         integer(HID_T)                                  :: space_id
         integer(HID_T)                                  :: datatype_id
-        integer(HID_T)                                  :: GroupType
+        integer                                         :: GroupType
         integer(SIZE_T)                                 :: size
-        integer(HID_T)                                  :: class_id
+        integer                                         :: class_id
 
         !Begin-----------------------------------------------------------------
 
@@ -7122,7 +7212,9 @@ Module ModuleHDF5
                     
             call h5gget_obj_info_idx_f(Me%FileID, adjustl(trim(FatherGroupName)), GroupPosition-1, &   
                                        GroupName, GroupType, STAT_CALL)
-            if (STAT_CALL /= SUCCESS_) stop 'GetHDF5DataTypeID - ModuleHDF5 - ERR02'
+            if (STAT_CALL /= SUCCESS_) then
+                stop 'GetHDF5DataTypeID - ModuleHDF5 - ERR02'
+            endif
             
             if (GroupType == H5G_DATASET_F) then
 
@@ -7189,7 +7281,7 @@ if11 :              if (size == 8) then
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
         integer(4)                                      :: STAT_CALL
-        integer(HID_T)                                  :: nmembers
+        integer                                         :: nmembers
 
         !Begin-----------------------------------------------------------------
 
@@ -7278,6 +7370,335 @@ if11 :              if (size == 8) then
 
     !--------------------------------------------------------------------------
  
+    subroutine GetHDF5AllDataSetsOK (HDF5ID, STAT)
+
+        !Arguments-------------------------------------------------------------
+        integer                                         :: HDF5ID
+        integer, optional                               :: STAT
+
+        !Local-----------------------------------------------------------------
+        integer(HID_T)                                  :: gr_idIn
+        integer                                         :: STAT_, ready_
+        character(len=1)                                :: GroupNameIn    
+
+        !Begin-----------------------------------------------------------------
+
+        STAT_ = UNKNOWN_
+
+        call Ready (HDF5ID, ready_)
+
+        if (ready_ .EQ. IDLE_ERR_) then
+            
+            GroupNameIn = "/"
+            
+            call h5gopen_f        (Me%FileID, trim(GroupNameIn), gr_idIn, STAT)
+            if (STAT /= SUCCESS_) then
+                stop 'GetHDF5AllDataSetsOK - ModuleHDF5 - ERR10'
+            endif
+                               
+            call CheckAllDataSets (IDIn = gr_idIn, GroupNameIn = GroupNameIn)
+            
+            call h5gclose_f       (gr_idIn, STAT)
+            if (STAT /= SUCCESS_) then
+                stop 'GetHDF5AllDataSetsOK - ModuleHDF5 - ERR20'
+            endif            
+            
+            
+            STAT_ = SUCCESS_
+
+        else
+
+            STAT_ = ready_
+
+        endif
+
+        if (present(STAT)) STAT = STAT_
+
+    end subroutine GetHDF5AllDataSetsOK
+
+    !--------------------------------------------------------------------------    
+    
+     subroutine GetHDF5ItemName (HDF5ID, GroupName,nitem,obj_nameIn,  STAT)
+    
+
+        !Arguments-------------------------------------------------------------
+        integer                                         :: HDF5ID
+        integer, optional                               :: STAT
+        character(len=*)                                :: GroupName
+        character(StringLength)                         :: obj_nameIn
+        integer                                         :: nitem
+        !Local-----------------------------------------------------------------
+        integer(HID_T)                                  :: gr_idIn
+        integer                                         :: STAT_, ready_
+        character(len=1)                                :: GroupNameIn  
+        integer                                         :: obj_type, idx
+        integer                                         :: nmembersIn
+         integer                                         :: STAT_CALL
+
+        !Begin-----------------------------------------------------------------
+
+        STAT_ = UNKNOWN_
+
+        call Ready (HDF5ID, ready_)
+
+        if (ready_ .EQ. IDLE_ERR_) then
+            
+            !GroupNameIn = "/"
+            
+            
+            call h5gopen_f        (Me%FileID, trim(adjustl(GroupName)), gr_idIn, STAT_CALL)
+            if (STAT_CALL /= SUCCESS_) then
+                stop 'GetHDF5ItemName - ModuleHDF5 - ERR10'
+            endif
+ 
+            !Get the number of members in the Group
+            call h5gn_members_f(gr_idIn, trim(adjustl(GroupName)), nmembersIn, STAT_CALL)
+            if (STAT_CALL /= SUCCESS_) then
+                write(*,*) "IDIn       =", gr_idIn
+                write(*,*) "FileName   =", trim(Me%Filename)
+                write(*,*) "GroupName  =", trim(GroupName)  
+                write(*,*) "nmembersIn =", nmembersIn
+                stop 'GetHDF5ItemName - ModuleHDF5 - ERR20'
+            endif
+        
+            do idx = 1, nmembersIn
+
+                call h5gget_obj_info_idx_f(gr_idIn, trim(GroupName), idx-1, obj_nameIn, obj_type, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) then
+                     write(*,*) "FileName  =",trim(Me%Filename)
+                     write(*,*) "GroupName =",trim(GroupNameIn)
+                     write(*,*) "DataSet   =",trim(obj_nameIn )                
+                    stop 'GetHDF5ItemName - ModuleHDF5 - ERR30'
+                endif
+                
+                if (nitem == idx) exit
+                
+            enddo
+            
+            call h5gclose_f       (gr_idIn, STAT_CALL)
+            if (STAT_CALL /= SUCCESS_) then
+                stop 'GetHDF5ItemName - ModuleHDF5 - ERR40'
+            endif            
+            
+            
+            STAT_ = SUCCESS_
+
+        else
+
+            STAT_ = ready_
+
+        endif
+
+        if (present(STAT)) STAT = STAT_
+
+    end subroutine GetHDF5ItemName
+
+    !--------------------------------------------------------------------------        
+    
+
+    recursive subroutine CheckAllDataSets (IDIn, GroupNameIn)
+
+        !Arguments-------------------------------------------------------------
+        integer(HID_T)                              :: IDIn
+        character(len=*)                            :: GroupNameIn
+
+        !Local-----------------------------------------------------------------
+        integer                                     :: nmembersIn
+        character(StringLength)                     :: obj_nameIn
+        integer                                     :: obj_type, idx
+        integer(HID_T)                              :: gr_idIn, dset_id
+        integer(HID_T)                              :: space_id 
+        integer                                     :: STAT
+        character(StringLength)                     :: NewGroupNameIn
+        integer(HSIZE_T), dimension(:), allocatable :: dims, maxdims
+        integer                                        :: Rank, rank_out
+        integer(HID_T)                              :: memspace_id, NumType
+        integer(HSSIZE_T), dimension(:), allocatable:: offset_in
+        integer(HSIZE_T ), dimension(:), allocatable:: count_in
+        integer(HSIZE_T),  dimension(1)             :: dims_mem        
+        integer(HSSIZE_T), dimension(1)             :: offset_out
+        integer(HSIZE_T ), dimension(1)             :: count_out
+        real,              dimension(:), pointer    :: ValueOut
+
+        !Begin-----------------------------------------------------------------
+
+
+        !Get the number of members in the Group
+        call h5gn_members_f(IDIn, GroupNameIn, nmembersIn, STAT)
+        if (STAT /= SUCCESS_) then
+            write(*,*) "IDIn       =", IDIn
+            write(*,*) "FileName   =", trim(Me%Filename)
+            write(*,*) "GroupName  =", trim(GroupNameIn)  
+            write(*,*) "nmembersIn =", nmembersIn
+            stop 'CheckAllDataSets - ModuleHDF5 - ERR10'
+        endif
+        
+        do idx = 1, nmembersIn
+
+            call h5gget_obj_info_idx_f(IDIn, GroupNameIn, idx-1, obj_nameIn, obj_type, STAT)
+            if (STAT /= SUCCESS_) then
+                 write(*,*) "FileName  =",trim(Me%Filename)
+                 write(*,*) "GroupName =",trim(GroupNameIn)
+                 write(*,*) "DataSet   =",trim(obj_nameIn )                
+                stop 'CheckAllDataSets - ModuleHDF5 - ERR20'
+            endif
+
+
+            if     (obj_type == H5G_DATASET_F) then
+
+                !Opens data set
+                call h5dopen_f      (IDIn, trim(adjustl(obj_nameIn)), dset_id, STAT)
+                if (STAT /= SUCCESS_) then
+                    write(*,*) "FileName  =",trim(Me%Filename)
+                    write(*,*) "GroupName =",trim(GroupNameIn)
+                    write(*,*) "DataSet   =",trim(obj_nameIn )
+                    stop 'CheckAllDataSets - ModuleHDF5 - ERR30'
+                endif
+                
+
+                !Opens data space
+                call h5dget_space_f (dset_id, space_id, STAT)
+                if (STAT /= SUCCESS_) then
+                    write(*,*) "FileName  =",trim(Me%Filename)
+                    write(*,*) "GroupName =",trim(GroupNameIn)
+                    write(*,*) "DataSet   =",trim(obj_nameIn )
+                    stop 'CheckAllDataSets - ModuleHDF5 - ERR40'
+                endif
+
+                !Gets the rank
+                call h5sget_simple_extent_ndims_f (space_id, rank, STAT)
+                if (STAT /= SUCCESS_) then
+                    write(*,*) "FileName  =",trim(Me%Filename)
+                    write(*,*) "GroupName =",trim(GroupNameIn)
+                    write(*,*) "DataSet   =",trim(obj_nameIn )
+                    stop 'CheckAllDataSets - ModuleHDF5 - ERR50'
+                endif
+                
+                allocate(dims(rank), maxdims(rank))
+
+                !Gets the size
+                call h5sget_simple_extent_dims_f  (space_id, dims, maxdims, STAT)
+                if (STAT < SUCCESS_) then
+                    write(*,*) "FileName  =",trim(Me%Filename)
+                    write(*,*) "GroupName =",trim(GroupNameIn)
+                    write(*,*) "DataSet   =",trim(obj_nameIn )
+                    stop 'CheckAllDataSets - ModuleHDF5 - ERR60'
+                endif
+  
+
+                allocate (offset_in (rank))
+                allocate (count_in  (rank))
+                offset_in(:) = 0
+
+                count_in (:) = 1
+
+                !Defines the hyperslab in the dataset
+                call h5sselect_hyperslab_f        (space_id, H5S_SELECT_SET_F, offset_in, count_in, &
+                                                   STAT)
+                if (STAT /= SUCCESS_) then
+                    write(*,*) "FileName  =",trim(Me%Filename)
+                    write(*,*) "GroupName =",trim(GroupNameIn)
+                    write(*,*) "DataSet   =",trim(obj_nameIn )
+                    stop 'CheckAllDataSets - ModuleHDF5 - ERR70'
+                endif
+
+
+                !Defines the memory dataspace
+                rank_out    = 1
+                dims_mem(1) = 1
+            
+                call h5screate_simple_f (rank_out, dims_mem, memspace_id, STAT)
+                if (STAT /= SUCCESS_) then
+                    write(*,*) "FileName  =",trim(Me%Filename)
+                    write(*,*) "GroupName =",trim(GroupNameIn)
+                    write(*,*) "DataSet   =",trim(obj_nameIn )
+                    stop 'CheckAllDataSets - ModuleHDF5 - ERR80'
+                endif
+
+
+                !Define the memory hyperslab
+  
+                offset_out(1) = 0
+                count_out (1) = 1
+                call h5sselect_hyperslab_f (memspace_id, H5S_SELECT_SET_F, offset_out, count_out, &
+                                            STAT)
+                if (STAT /= SUCCESS_) then
+                    write(*,*) "FileName  =",trim(Me%Filename)
+                    write(*,*) "GroupName =",trim(GroupNameIn)
+                    write(*,*) "DataSet   =",trim(obj_nameIn )
+                    stop 'CheckAllDataSets - ModuleHDF5 - ERR90'
+                endif
+                
+                allocate(ValueOut(1))
+                
+                ValueOut(1) = 0.
+                
+                
+                NumType = H5T_NATIVE_REAL
+
+                call h5dread_f (dset_id, NumType, ValueOut(1:1),&
+                                dims_mem, STAT, memspace_id, space_id)
+                if (STAT /= SUCCESS_) then
+                    write(*,*) "FileName  =",trim(Me%Filename)
+                    write(*,*) "GroupName =",trim(GroupNameIn)
+                    write(*,*) "DataSet   =",trim(obj_nameIn )
+                    write(*,*) "CheckAllDataSets - ModuleHDF5 - ERR100"                    
+                    stop 
+                endif
+                
+                deallocate(ValueOut)
+
+                !Deallocates temporary matrixes
+                deallocate (offset_in )
+                deallocate (count_in  )
+                deallocate(dims, maxdims)
+
+
+                !Closes data space
+                call h5sclose_f     (space_id, STAT)
+                if (STAT /= SUCCESS_) then
+                    stop 'CheckAllDataSets - ModuleHDF5 - ERR110'
+                endif
+                
+                call h5sclose_f     (memspace_id, STAT)
+                if (STAT /= SUCCESS_) then
+                    stop 'CheckAllDataSets - ModuleHDF5 - ERR115'
+                endif                
+               
+
+
+            elseif (obj_type ==H5G_GROUP_F) then
+
+                !Looks for futher subgroups
+                if (GroupNameIn == "/") then
+                    NewGroupNameIn = GroupNameIn//trim(adjustl(obj_nameIn))
+                else
+                    NewGroupNameIn = GroupNameIn//"/"//trim(adjustl(obj_nameIn))
+                endif
+
+                call h5gopen_f        (IDIn   , trim(adjustl(NewGroupNameIn)), gr_idIn, STAT)
+                if (STAT /= SUCCESS_) then
+                    stop 'CheckAllDataSets - ModuleHDF5 - ERR120'
+                endif
+                               
+                call CheckAllDataSets (gr_idIn, trim(adjustl(NewGroupNameIn)))
+                call h5gclose_f       (gr_idIn, STAT)
+                if (STAT /= SUCCESS_) then
+                    stop 'CheckAllDataSets - ModuleHDF5 - ERR130'
+                endif
+                               
+            endif
+            
+        enddo
+        
+
+
+    end subroutine CheckAllDataSets
+    
+    
+    !----------------------------------------------------------------------------
+    
+    
      
     subroutine GetHDF5ObjectInfo (HDF5ID, FatherGroupName, GroupPosition, GroupName, &
                                   GroupType, STAT)
@@ -7287,12 +7708,12 @@ if11 :              if (size == 8) then
         character(len=*)                                :: FatherGroupName
         integer                                         :: GroupPosition
         character(len=*)                                :: GroupName
-        integer(HID_T)                                  :: GroupType
+        integer                                         :: GroupType
         integer, optional                               :: STAT
 
         !Local-----------------------------------------------------------------
         integer                                         :: STAT_, ready_
-        integer(HID_T)                                  :: STAT_CALL
+        integer                                         :: STAT_CALL
         integer(HID_T)                                  :: gr_id
 
         !Begin-----------------------------------------------------------------
@@ -7340,7 +7761,7 @@ if11 :              if (size == 8) then
 
         !Local-----------------------------------------------------------------
         integer                                     :: STAT_, ready_
-        integer(HID_T)                              :: STAT_CALL        
+         integer                                         :: STAT_CALL        
         integer(HID_T)                              :: gr_id, attr_id, dset_id
         integer(HSIZE_T), dimension(7)              :: dims
 
@@ -7419,6 +7840,101 @@ if11 :              if (size == 8) then
     end subroutine HDF5ReadGenericRealAttribute
 
     !--------------------------------------------------------------------------
+    !--------------------------------------------------------------------------
+
+    subroutine HDF5ReadGenericStringAttribute (HDF5ID, GroupName, ItemName, ItemType,   &
+                                               AttributeName, ValueString, STAT)
+
+        !Arguments-------------------------------------------------------------
+        integer(HID_T)                              :: HDF5ID
+        character(len=*)                            :: GroupName
+        character(len=*)                            :: ItemName
+        integer                                     :: ItemType
+        character(len=*)                            :: AttributeName
+        character(len=*)                            :: ValueString
+        integer, optional                           :: STAT
+
+        !Local-----------------------------------------------------------------
+        integer                                     :: STAT_, ready_
+         integer                                         :: STAT_CALL        
+        integer(HID_T)                              :: gr_id, attr_id, dset_id
+        integer(HSIZE_T), dimension(7)              :: dims
+
+        !Begin-----------------------------------------------------------------
+
+        STAT_ = UNKNOWN_
+
+        call Ready (HDF5ID, ready_)
+
+        if (ready_ .EQ. IDLE_ERR_) then
+
+            !If item is a group
+            if (ItemType == TypeSDS) then
+
+                !Opens the group
+                call h5gopen_f (Me%FileID, GroupName, gr_id, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadGenericStringAttribute - ModuleHDF5 - ERR10'
+
+                !Opens the Dataset
+                call h5dopen_f          (gr_id, ItemName, dset_id, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadGenericStringAttribute - ModuleHDF5 - ERR20'
+
+                !Reads String Value
+                call h5aopen_name_f     (dset_id, trim(AttributeName), attr_id, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadGenericStringAttribute - ModuleHDF5 - ERR30'
+                
+                call h5aread_f          (attr_id, H5T_NATIVE_CHARACTER, ValueString, dims, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadGenericStringAttribute - ModuleHDF5 - ERR40'
+                
+                call h5aclose_f         (attr_id, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadGenericStringAttribute - ModuleHDF5 - ERR50'
+
+                !Closes the Dataset
+                call h5dclose_f        (dset_id, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadGenericStringAttribute - ModuleHDF5 - ERR60'
+                
+
+                !Closes the Group
+                call h5gclose_f         (gr_id, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadGenericStringAttribute - ModuleHDF5 - ERR70'
+
+            endif
+
+
+            if (ItemType == TypeVG) then
+
+                !Opens the group
+                call h5gopen_f (Me%FileID, trim(GroupName)//"/"//trim(ItemName), gr_id, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadGenericStringAttribute - ModuleHDF5 - ERR80'
+
+                !Reads Real Value
+                call h5aopen_name_f     (dset_id, trim(AttributeName), attr_id, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadGenericStringAttribute - ModuleHDF5 - ERR90'
+                
+                call h5aread_f          (attr_id, H5T_NATIVE_CHARACTER, ValueString, dims, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadGenericStringAttribute - ModuleHDF5 - ERR90'
+                call h5aclose_f         (attr_id, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadGenericStringAttribute - ModuleHDF5 - ERR100'
+
+                !Closes the Group
+                call h5gclose_f         (gr_id, STAT_CALL)
+                if (STAT_CALL /= SUCCESS_) stop 'HDF5ReadGenericStringAttribute - ModuleHDF5 - ERR110'
+
+            endif
+ 
+             STAT_ = SUCCESS_
+
+        else
+
+            STAT_ = ready_
+
+        endif
+
+        if (present(STAT)) STAT = STAT_
+        
+    end subroutine HDF5ReadGenericStringAttribute
+
+    !--------------------------------------------------------------------------
 
     !--------------------------------------------------------------------------
 
@@ -7437,7 +7953,7 @@ if11 :              if (size == 8) then
 
         !Local-----------------------------------------------------------------
         integer                                                     :: STAT_, ready_
-        integer(HID_T)                                              :: STAT_CALL        
+         integer                                         :: STAT_CALL        
         integer(HID_T)                                              :: gr_id
         integer(HID_T)                                              :: attr_id
         integer(HID_T)                                              :: dset_id
@@ -7738,7 +8254,7 @@ cd1:    if (HDF5ID > 0) then
         enddo
 
         if (.not. associated(Me)) then
-            write(*,*) Me%FileName
+            write(*,*) "HDF5ID =", HDF5ID
             stop 'ModuleHDF5 - LocateObjHDF5 - ERR01'
         endif            
 
@@ -7813,8 +8329,8 @@ cd1:    if (HDF5ID > 0) then
         character(StringLength)                     :: obj_name
         integer                                     :: obj_type, idx
         integer(HID_T)                              :: gr_id, dset_id
-        integer(HID_T)                              :: space_id, datatype_id, class_id, size
-        integer                                     :: STAT
+        integer(HID_T)                              :: space_id, datatype_id, size
+        integer                                     :: STAT, class_id
         character(StringLength)                     :: NewGroupName
         integer(HSIZE_T), dimension(7)              :: dims, maxdims
         integer                                     :: NewParent
