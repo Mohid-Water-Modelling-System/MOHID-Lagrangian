@@ -23,11 +23,7 @@
 
     module netcdfParser_mod
 
-#ifdef _USE_NIX
     use netcdf
-#else
-    use netcdf90
-#endif
 
     use common_modules
     use background_mod

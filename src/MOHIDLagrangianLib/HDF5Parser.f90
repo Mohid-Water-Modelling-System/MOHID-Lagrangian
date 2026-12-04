@@ -19,16 +19,20 @@
     !> The object should return the necessary data fields with corresponding meta
     !> data, such as names and units.
     !------------------------------------------------------------------------------
-
+    ! REVISION HISTORY:
+    !   2026-12-04 - Pedro Montero (Intecmar):
+    !                Updated for HDF5 2.2.0 and Intel Fortran (ifx) compatibility.
+    !                Changed HDF5 error status (STAT_CALL, STAT_), rank, and ID
+    !                variables from integer(HID_T) to default integer, since HID_T
+    !                is 64-bit in HDF5 >= 1.10 while the Fortran API expects
+    !                32-bit integers for these arguments.
+    !------------------------------------------------------------------------------
+    
     module hdf5Parser_mod
 
     use hdf5
     
-#ifdef _USE_NIX
     use netcdf
-#else
-    use netcdf90
-#endif
 
     use ModuleGlobalData
     use common_modules
@@ -72,7 +76,7 @@
 
     type :: hdf5file_class !< A class that models a hdf5 file
         type(string) :: filename   !< name of the file to read
-        integer :: hdf5ID             !< ID of the file
+        integer(HID_T) :: hdf5ID             !< ID of the file
         integer :: nDims = 0, nVars = 0, nAtt, uDimID   !< number of dimensions, variables, attributes and dim IDs on the file
         type(dim_t), allocatable, dimension(:) :: dimData !< metadata from the dimensions on the file
         type(var_t), allocatable, dimension(:) :: varData   !< metadata from the variables on the file
@@ -836,7 +840,7 @@ do1:                do indx=1, self%nVars
     integer(HID_T)                              :: space_id 
     integer                                     :: STAT
     character(StringLength)                     :: NewGroupNameIn
-    integer(HID_T)                              :: rank       
+    integer                                     :: rank       
     type(string)                                :: nameString, testString
     type(string)                                :: outext, temp_str
     logical                                     :: exitAfterAddVar, testResultsGroup, testTimeGroup
@@ -1058,7 +1062,7 @@ do1:                do indx=1, self%nVars
     integer                                     :: STAT
     character(StringLength)                     :: NewGroupNameIn
     integer(HSIZE_T), dimension(:), allocatable :: dims, maxdims
-    integer(HID_T)                              :: rank      
+    integer                                     :: rank      
     type(string)                                :: outext, temp_str, nameString, testString
     logical                                     :: exitAfterAddVar, testResultsGroup, testTimeGroup, isStaticVariable
 
@@ -1404,7 +1408,7 @@ do1:                do indx=1, self%nVars
     integer(HID_T)                                                     :: NumType
     type(string)                                                       :: outext
     character(StringLength)                                            :: AuxChar
-    integer(HID_T)                                                     :: STAT_CALL
+    integer                                                            :: STAT_CALL
     !Begin------------------------------------------------------------------
     
     NumType = H5T_NATIVE_DOUBLE
@@ -1494,7 +1498,7 @@ do1:                do indx=1, self%nVars
     integer(HID_T)                                                     :: NumType
     type(string)                                                       :: outext
     character(StringLength)                                            :: AuxChar
-    integer(HID_T)                                                     :: STAT_CALL
+    integer                                                            :: STAT_CALL
     !Begin------------------------------------------------------------------
     
     NumType = H5T_NATIVE_INTEGER 
@@ -1583,7 +1587,7 @@ do1:                do indx=1, self%nVars
     integer(HID_T)                                                     :: NumType
     type(string)                                                       :: outext
     character(StringLength)                                            :: AuxChar
-    integer(HID_T)                                                     :: STAT_CALL
+    integer                                                            :: STAT_CALL
     real(prec)                                                         :: timeInSeconds
     integer                                                            :: i
     !Begin------------------------------------------------------------------
@@ -1678,7 +1682,7 @@ do1:                do indx=1, self%nVars
     !---------------------------------------------------------------------------
     subroutine closeFile(self)
     class(hdf5file_class),intent(inout) :: self
-    integer(HID_T)                      :: STAT_
+    integer                             :: STAT_
     type(string)                        :: outext
     !Begin----------------------------------------------------------------------
     call h5fclose_f(self%hdf5ID,   HDFERR = STAT_)
