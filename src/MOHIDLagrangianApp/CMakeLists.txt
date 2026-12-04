@@ -25,13 +25,13 @@ set(cvs_LIBS_PATH ${PROJECT_SOURCE_DIR}/ExternalLibs/fortran-csv-module/build)
 set(FOX_LIBS_PATH ${PROJECT_SOURCE_DIR}/ExternalLibs/fox/build)
 set(MOHIDBase_PATH ${PROJECT_SOURCE_DIR}/ExternalLibs/MOHID/build)
 if(WINDOWS)
-	set(hdf5_PATH ${PROJECT_SOURCE_DIR}/ExternalLibs/HDF5_1.8.17_x64)
+	set(hdf5_PATH ${PROJECT_SOURCE_DIR}/ExternalLibs/HDF5/2.2.0)
 	set(hdf5_DLL_PATH ${hdf5_PATH}/bin)
 	set(hdf5_LIBS_PATH ${hdf5_PATH}/Lib)
-	set(hdf5_MOD_PATH ${hdf5_PATH}/Include/fortran)
+	set(hdf5_MOD_PATH ${hdf5_PATH}/mod/shared)
 	set(proj4_PATH ${PROJECT_SOURCE_DIR}/ExternalLibs/Proj4)
 	set(proj4_inc_PATH ${proj4_PATH}/Include)
-	set(netcdf_PATH ${PROJECT_SOURCE_DIR}/ExternalLibs/Netcdf_4.4.1.1/VS2015/x64)
+	set(netcdf_PATH ${PROJECT_SOURCE_DIR}/ExternalLibs/netcdf_4.10.1/x64)
 elseif(LINUX)
 	set(zlib_PATH ${PROJECT_SOURCE_DIR}/ExternalLibs/zlib-1.2.11/build)
 	set(zlib_LIBS_PATH ${zlib_PATH}/lib)
@@ -175,20 +175,28 @@ if(WINDOWS)
 endif()
 
 #################################################################
-# COPIA DE LIBIOMP5MD.DLL (SOLO WINDOWS)
+# COPIA DE .DLL (SOLO WINDOWS)
 #################################################################
 
-if(WIN32)
-    # La DLL está en 'buildScripts', que está en la raíz del proyecto
-    set(DLL_FILE_NAME "libiomp5md.dll")
-    set(DLL_SOURCE_PATH "${CMAKE_SOURCE_DIR}/ExternalLibs/dlls/${DLL_FILE_NAME}")
+if(WIN32 AND CMAKE_Fortran_COMPILER_ID MATCHES "Intel")
+    # Detecta automáticamente la carpeta bin del compilador ifx instalado en cada PC
+    get_filename_component(INTEL_BIN_DIR "${CMAKE_Fortran_COMPILER}" DIRECTORY)
 
-    # Este comando se activa al terminar de generar el ejecutable
-    # $<TARGET_FILE_DIR:MOHIDLagrangian> apunta a bin/RELEASE o bin/DEBUG
-    add_custom_command(TARGET MOHIDLagrangian POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${DLL_SOURCE_PATH}"
-        "$<TARGET_FILE_DIR:MOHIDLagrangian>"
-        COMMENT "Copiando ${DLL_FILE_NAME} al directorio de salida..."
+    set(INTEL_RUNTIME_DLLS
+        libifcoremd.dll
+        libmmd.dll
+        libiomp5md.dll
+        svml_dispmd.dll
     )
+
+    foreach(_dll ${INTEL_RUNTIME_DLLS})
+        if(EXISTS "${INTEL_BIN_DIR}/${_dll}")
+            add_custom_command(TARGET MOHIDLagrangian POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${INTEL_BIN_DIR}/${_dll}"
+                    "$<TARGET_FILE_DIR:MOHIDLagrangian>"
+                COMMENT "Copying Intel runtime DLL: ${_dll}"
+            )
+        endif()
+    endforeach()
 endif()
