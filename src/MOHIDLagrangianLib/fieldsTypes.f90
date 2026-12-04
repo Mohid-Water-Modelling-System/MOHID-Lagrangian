@@ -1168,13 +1168,17 @@
 
     !---------------------------------------------------------------------------
     !> @author Ricardo Birjukovs Canelas - MARETEC
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.04
     !> @brief
-    !> Method that returns a slice of a field stored on a generic field
+    !> Populates a generic field with a slice of a field.
+    !> Converted to subroutine to avoid temporary generic_field_class copies in ifx.
+    !> @param[in] self, llbound, uubound
+    !> @param[out] outField
     !---------------------------------------------------------------------------
-    function getFieldSlice(self, llbound, uubound)
+    subroutine getFieldSlice(self, llbound, uubound, outField)
     class(field_class), intent(in) :: self
     integer, dimension(:), intent(in) :: llbound, uubound
-    type(generic_field_class) :: getFieldSlice
+    type(generic_field_class), intent(out) :: outField
     logical :: sliced
     type(string) :: outext
     sliced = .false.
@@ -1182,12 +1186,12 @@
     class is (scalar_field_class)
     class is (scalar1d_field_class)
         if (size(llbound) == 1) then
-            call getFieldSlice%initialize(self%name, self%units, self%field(llbound(1):uubound(1)))
+            call outField%initialize(self%name, self%units, self%field(llbound(1):uubound(1)))
             sliced = .true.
         end if
     class is (scalar2d_field_class)
         if (size(llbound) == 2) then
-            call getFieldSlice%initialize(self%name, self%units, self%field(llbound(1):uubound(1),llbound(2):uubound(2)))
+            call outField%initialize(self%name, self%units, self%field(llbound(1):uubound(1),llbound(2):uubound(2)))
             sliced = .true.
         end if
     class is (scalar3d_field_class)
@@ -1199,15 +1203,15 @@
             !write(*,*)"size field 1 = ", size(self%field,1)
             !write(*,*)"size field 2 = ", size(self%field,2)
             !write(*,*)"size field 3 = ", size(self%field,3)
-            call getFieldSlice%initialize(self%name, self%units, self%field(llbound(1):uubound(1), llbound(2):uubound(2), llbound(3):uubound(3)))
+            call outField%initialize(self%name, self%units, self%field(llbound(1):uubound(1), llbound(2):uubound(2), llbound(3):uubound(3)))
             sliced = .true.
         elseif(size(llbound) == 4 .and. self%name == Globals%Var%ssh) then
-            call getFieldSlice%initialize(self%name, self%units, self%field(llbound(1):uubound(1), llbound(2):uubound(2), llbound(4):uubound(4)))
+            call outField%initialize(self%name, self%units, self%field(llbound(1):uubound(1), llbound(2):uubound(2), llbound(4):uubound(4)))
             sliced = .true.
         end if
     class is (scalar4d_field_class)
         if (size(llbound) == 4) then
-            call getFieldSlice%initialize(self%name, self%units, self%field(llbound(1):uubound(1), llbound(2):uubound(2), llbound(3):uubound(3), llbound(4):uubound(4)))
+            call outField%initialize(self%name, self%units, self%field(llbound(1):uubound(1), llbound(2):uubound(2), llbound(3):uubound(3), llbound(4):uubound(4)))
             sliced = .true.
         end if
         class default
@@ -1220,7 +1224,7 @@
         call Log%put(outext)
         stop
     end if
-    end function getFieldSlice
+    end subroutine getFieldSlice
 
     !---------------------------------------------------------------------------
     !> @author Ricardo Birjukovs Canelas - MARETEC

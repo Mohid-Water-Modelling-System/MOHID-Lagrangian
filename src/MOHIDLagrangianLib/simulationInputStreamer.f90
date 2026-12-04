@@ -17,6 +17,13 @@
     !> This class is in charge of selectig the correct reader for the selected input
     !> file format and controling the respective reader.
     !------------------------------------------------------------------------------
+    ! REVISION HISTORY:
+    !   2026-12-04 - Pedro Montero (Intecmar):
+    !                Converted getCurrentsFile, getWindsFile, getWavesFile, and
+    !                getWaterPropsFile to subroutines and updated calls to
+    !                ncReader%getFullFile, hdf5Reader%getFullFile, and getHyperSlab
+    !                for Intel Fortran (ifx) compatibility.
+    !------------------------------------------------------------------------------
 
     module simulationInputStreamer_mod
 
@@ -94,15 +101,18 @@
     !---------------------------------------------------------------------------
     !> @author Ricardo Birjukovs Canelas - MARETEC
 	!> Modified @author Mohsen Shabani CRETUS - GFNL- 2025.11.12 | Email:shabani.mohsen@outlook.com	
-	!> Modified @author Mohsen Shabani CRETUS - GFNL- 2026.01.29 | Email:shabani.mohsen@outlook.com	
+	!> Modified @author Mohsen Shabani CRETUS - GFNL- 2026.01.29 | Email:shabani.mohsen@outlook.com
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.04
     !> @brief
-    !> instantiates and returns a background object with the data from a
-    !> currents input file, which includes all instants of time
+    !> Instantiates a background object with the data from a
+    !> currents input file, which includes all instants of time.
     !> @param[in] self, fileName
-    !---------------------------------------------------------------------------
-    type(background_class) function getCurrentsFile(self, fileName)
+    !> @param[out] bkg
+    
+    subroutine getCurrentsFile(self, fileName, bkg)
     class(input_streamer_class), intent(in) :: self
     type(string), intent(in) :: fileName
+    type(background_class), intent(out) :: bkg
     type(string), allocatable, dimension(:) :: varList
     logical, allocatable, dimension(:) :: syntecticVar
     type(ncReader_class) :: ncReader
@@ -168,51 +178,46 @@
     
     !need to send to different readers here if different file formats
     
-    !Check format type:
-    !write(*,*) "Nome do ficheiro = ", trim(filename%chars())
-    
     if (fileName%extension() == '.nc' .or. fileName%extension() == '.nc4') then
         !Call reader
-        getCurrentsFile = ncReader%getFullFile(fileName, varList, syntecticVar)
+        call ncReader%getFullFile(fileName, varList, syntecticVar, bkg)
     else
         call Globals%SimDefs%setInputFileType(.true.)
-        getCurrentsFile = hdf5Reader%getFullFile(fileName, varList, syntecticVar)
+        call hdf5Reader%getFullFile(fileName, varList, syntecticVar, bkg)
     endif
-    
-    !write(*,*)"entrar makeLandMaskField"
-    call getCurrentsFile%makeLandMaskField()
-    !write(*,*)"sair makeLandMaskField"
-    call getCurrentsFile%makeResolutionField()
-    !write(*,*)"sair makeResolutionField"
+    call bkg%makeLandMaskField()
+    call bkg%makeResolutionField()
     if (Globals%SimDefs%bathyminNetcdf == 0) then
-        call getCurrentsFile%makeBathymetryField() !computes bathymetry using the layer depth and the openpoints from velocity u
+        call bkg%makeBathymetryField() !computes bathymetry using the layer depth and the openpoints from velocity u
     end if
 	if (Globals%SimDefs%RugosityinNetcdf == 0) then
-		call getCurrentsFile%makeRugosityField() !Consider constat rugosity value from input case.xml file for all the domain
+		call bkg%makeRugosityField() !Consider constat rugosity value from input case.xml file for all the domain
     end if
 	if (Globals%SimDefs%D50inNetcdf == 0) then
-		call getCurrentsFile%makeD50Field() !Consider constat D50 value from input case.xml file for all the domain
+		call bkg%makeD50Field() !Consider constat D50 value from input case.xml file for all the domain
     end if	
 	if (Globals%SimDefs%SshinNetcdf == 0) then
-		call getCurrentsFile%makeSshField() !Consider zero sea surface hieght  for all the domain
+		call bkg%makeSshField() !Consider zero sea surface hieght  for all the domain
     end if
     !computes distance between vertical cells
-    call getCurrentsFile%makeDWZField()
+    call bkg%makeDWZField()
     !Change the value of the first bottom cell to enable interpolation until the bottom and not just until the center of!the cell
-    if (Globals%Constants%AddBottomCell == 1) call getCurrentsFile%makeBottom(varList, syntecticVar)
-    !write(*,*)"Sai get currentsFile"
-    end function getCurrentsFile
+    if (Globals%Constants%AddBottomCell == 1) call bkg%makeBottom(varList, syntecticVar)
+    end subroutine getCurrentsFile
 
     !---------------------------------------------------------------------------
     !> @author Ricardo Birjukovs Canelas - MARETEC
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.04
     !> @brief
-    !> instantiates and returns a background object with the data from a
-    !> meteorology input file (winds)
+    !> Instantiates a background object with the data from a
+    !> meteorology input file (winds).
     !> @param[in] self, fileName
+    !> @param[out] bkg
     !---------------------------------------------------------------------------
-    type(background_class) function getWindsFile(self, fileName)
+    subroutine getWindsFile(self, fileName, bkg)
     class(input_streamer_class), intent(in) :: self
     type(string), intent(in) :: fileName
+    type(background_class), intent(out) :: bkg
     type(string), allocatable, dimension(:) :: varList
     logical, allocatable, dimension(:) :: syntecticVar
     type(ncReader_class) :: ncReader
@@ -239,25 +244,28 @@
     !need to send to different readers here if different file formats
     if (fileName%extension() == '.nc' .or. fileName%extension() == '.nc4') then
         !Call reader
-        getWindsFile = ncReader%getFullFile(fileName, varList, syntecticVar)
+        call ncReader%getFullFile(fileName, varList, syntecticVar, bkg)
     else
         call Globals%SimDefs%setInputFileType(.true.)
-        getWindsFile = hdf5Reader%getFullFile(fileName, varList, syntecticVar)
+        call hdf5Reader%getFullFile(fileName, varList, syntecticVar, bkg)
     endif
 
-    end function getWindsFile
+    end subroutine getWindsFile
 
     !---------------------------------------------------------------------------
     !> @author Ricardo Birjukovs Canelas - MARETEC
-	!> Modified @author Mohsen Shabani CRETUS - GFNL- 2026.01.29 | Email:shabani.mohsen@outlook.com	
+    !> Modified @author Mohsen Shabani CRETUS - GFNL- 2026.01.29 | Email:shabani.mohsen@outlook.com
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.04
     !> @brief
-    !> instantiates and returns a background object with the data from a
-    !> waves input file (stokes drift velocity)
+    !> Instantiates a background object with the data from a
+    !> waves input file (stokes drift velocity).
     !> @param[in] self, fileName
+    !> @param[out] bkg
     !---------------------------------------------------------------------------
-    type(background_class) function getWavesFile(self, fileName)
+    subroutine getWavesFile(self, fileName, bkg)
     class(input_streamer_class), intent(in) :: self
     type(string), intent(in) :: fileName
+    type(background_class), intent(out) :: bkg
     type(string), allocatable, dimension(:) :: varList
     logical, allocatable, dimension(:) :: syntecticVar
     type(ncReader_class) :: ncReader
@@ -282,24 +290,27 @@
     !need to send to different readers here if different file formats
     if (fileName%extension() == '.nc' .or. fileName%extension() == '.nc4') then
         !Call reader
-        getWavesFile = ncReader%getFullFile(fileName, varList, syntecticVar)
+        call ncReader%getFullFile(fileName, varList, syntecticVar, bkg)
     else
         call Globals%SimDefs%setInputFileType(.true.)
-        getWavesFile = hdf5Reader%getFullFile(fileName, varList, syntecticVar)
+        call hdf5Reader%getFullFile(fileName, varList, syntecticVar, bkg)
     endif
 
-    end function getWavesFile
+    end subroutine getWavesFile
     
     !---------------------------------------------------------------------------
     !> @author Ricardo Birjukovs Canelas - MARETEC
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.04
     !> @brief
-    !> instantiates and returns a background object with the data from a
-    !> water properties input file (temperature, density, salinity)
+    !> Instantiates a background object with the data from a
+    !> water properties input file (temperature, density, salinity).
     !> @param[in] self, fileName
+    !> @param[out] bkg
     !---------------------------------------------------------------------------
-    type(background_class) function getWaterPropsFile(self, fileName)
+    subroutine getWaterPropsFile(self, fileName, bkg)
     class(input_streamer_class), intent(in) :: self
     type(string), intent(in) :: fileName
+    type(background_class), intent(out) :: bkg
     type(string), allocatable, dimension(:) :: varList
     logical, allocatable, dimension(:) :: syntecticVar
     type(ncReader_class) :: ncReader
@@ -317,19 +328,20 @@
     !need to send to different readers here if different file formats
     if (fileName%extension() == '.nc' .or. fileName%extension() == '.nc4') then
         !Call reader
-        getWaterPropsFile = ncReader%getFullFile(fileName, varList, syntecticVar)
+        call ncReader%getFullFile(fileName, varList, syntecticVar, bkg)
     else
         call Globals%SimDefs%setInputFileType(.true.)
-        getWaterPropsFile = hdf5Reader%getFullFile(fileName, varList, syntecticVar)
+        call hdf5Reader%getFullFile(fileName, varList, syntecticVar, bkg)
     endif
-    
-    !Fill all closed points with the closest value, so that the model can perform the 4D interpolation near land.
-    call getWaterPropsFile%fillClosedPoints(varList)
 
-    end function getWaterPropsFile
+    !Fill all closed points with the closest value, so that the model can perform the 4D interpolation near land.
+    call bkg%fillClosedPoints(varList)
+
+    end subroutine getWaterPropsFile
 
     !---------------------------------------------------------------------------
     !> @author Ricardo Birjukovs Canelas - MARETEC
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.04
     !> @brief
     !> loads data from files and populates the backgrounds accordingly
     !> @param[in] self, bbox, blocks
@@ -374,14 +386,14 @@
             do i=1, size(self%currentsInputFile)
                 if (self%currentsInputFile(i)%toRead) then
                     !import data to temporary background
-                    tempBkgd = self%getCurrentsFile(self%currentsInputFile(i)%name)
+                    call self%getCurrentsFile(self%currentsInputFile(i)%name, tempBkgd)
                     !write(*,*)"Sai do tempBkgd"
                     self%currentsInputFile(i)%used = .true.
                     do j=1, size(blocks)
                         !slice data by block and either join to existing background or add a new one                        
                         if (blocks(j)%Background(self%currentsBkgIndex)%initialized) then
                             !write(*,*)"entrar getHyperSlab correntes"
-                            tempBkgd2 = tempBkgd%getHyperSlab(blocks(j)%extents)
+                            call tempBkgd%getHyperSlab(blocks(j)%extents, tempBkgd2)
                             call blocks(j)%Background(self%currentsBkgIndex)%append(tempBkgd2, appended)
                             call tempBkgd2%finalize()
                             !write(*,*)"sair getHyperSlab correntes"
@@ -390,7 +402,7 @@
                         if (.not.blocks(j)%Background(self%currentsBkgIndex)%initialized) then
                             !write(*,*)"Entrei no 2o if"
                             !write(*,*)"self%currentsBkgIndex = ", self%currentsBkgIndex
-                            blocks(j)%Background(self%currentsBkgIndex) = tempBkgd%getHyperSlab(blocks(j)%extents)
+                            call tempBkgd%getHyperSlab(blocks(j)%extents, blocks(j)%Background(self%currentsBkgIndex))
                             !write(*,*)"Sai do 2o if"
                         endif
                         !save last time already loaded
@@ -411,16 +423,16 @@
             do i=1, size(self%windsInputFile)
                 if (self%windsInputFile(i)%toRead) then
                     !import data to temporary background
-                    tempBkgd = self%getWindsFile(self%windsInputFile(i)%name)
+                    call self%getWindsFile(self%windsInputFile(i)%name, tempBkgd)
                     self%windsInputFile(i)%used = .true.
                     do j=1, size(blocks)
                         !slice data by block and either join to existing background or add a new one
                         if (blocks(j)%Background(self%windsBkgIndex)%initialized) then
-                            tempBkgd2 = tempBkgd%getHyperSlab(blocks(j)%extents)
+                            call tempBkgd%getHyperSlab(blocks(j)%extents, tempBkgd2)
                             call blocks(j)%Background(self%windsBkgIndex)%append(tempBkgd2, appended)
                             call tempBkgd2%finalize()
                         end if
-                        if (.not.blocks(j)%Background(self%windsBkgIndex)%initialized) blocks(j)%Background(self%windsBkgIndex) = tempBkgd%getHyperSlab(blocks(j)%extents)
+                        if (.not.blocks(j)%Background(self%windsBkgIndex)%initialized) call tempBkgd%getHyperSlab(blocks(j)%extents, blocks(j)%Background(self%windsBkgIndex))
                         !save last time already loaded
                         tempTime = blocks(j)%Background(self%windsBkgIndex)%getDimExtents(Globals%Var%time)
                         if (self%lastWindsReadTime == -1.0) self%lastWindsReadTime = tempTime(2)
@@ -434,32 +446,26 @@
             end do
         end if
         if (allocated(self%wavesInputFile)) then
-            !write(*,*)"waves alocado"
             do i=1, size(self%wavesInputFile)
-                !write(*,*)"entrei ciclo waves"
                 if (self%wavesInputFile(i)%toRead) then
-                    !write(*,*)"entrar para leitura das ondas"
                     !import data to temporary background
-                    tempBkgd = self%getWavesFile(self%wavesInputFile(i)%name)
-                    !write(*,*)"saida da leitura das ondas"
+                    call self%getWavesFile(self%wavesInputFile(i)%name, tempBkgd)
                     self%wavesInputFile(i)%used = .true.
                     do j=1, size(blocks)
                         !slice data by block and either join to existing background or add a new one
                         if (blocks(j)%Background(self%wavesBkgIndex)%initialized) then
-                            tempBkgd2 = tempBkgd%getHyperSlab(blocks(j)%extents)
+                            call tempBkgd%getHyperSlab(blocks(j)%extents, tempBkgd2)
                             call blocks(j)%Background(self%wavesBkgIndex)%append(tempBkgd2, appended)
                             call tempBkgd2%finalize()
                         end if
-                        if (.not.blocks(j)%Background(self%wavesBkgIndex)%initialized) blocks(j)%Background(self%wavesBkgIndex) = tempBkgd%getHyperSlab(blocks(j)%extents)
+                        if (.not.blocks(j)%Background(self%wavesBkgIndex)%initialized) call tempBkgd%getHyperSlab(blocks(j)%extents, blocks(j)%Background(self%wavesBkgIndex))
                         !save last time already loaded
                         tempTime = blocks(j)%Background(self%wavesBkgIndex)%getDimExtents(Globals%Var%time)
                         if (self%lastWavesReadTime == -1.0) self%lastWavesReadTime = tempTime(2)
                         self%lastWavesReadTime = min(tempTime(2), self%lastWavesReadTime)
                     end do
                     !add bkg info to dict
-                    !write(*,*)"entrar fillBackgroundDict waves"
                     call Globals%fillBackgroundDict(self%wavesBkgIndex, tempBkgd%variables)
-                    !write(*,*)"sair fillBackgroundDict waves"
                     !clean out the temporary background data
                     call tempBkgd%finalize()
                 end if
@@ -469,44 +475,29 @@
             do i=1, size(self%waterPropsInputFile)
                 if (self%waterPropsInputFile(i)%toRead) then
                     !import data to temporary background
-                    tempBkgd = self%getWaterPropsFile(self%waterPropsInputFile(i)%name)
-                    !write(*,*)"Sai do tempBkgd WP"
-                    !write(*,*)"tamanho dos fields saida getWaterPropsFile WP = ", tempBkgd%fields%getSize()
+                    call self%getWaterPropsFile(self%waterPropsInputFile(i)%name, tempBkgd)
                     self%waterPropsInputFile(i)%used = .true.
                     do j=1, size(blocks)
                         !slice data by block and either join to existing background or add a new one
-                        !write(*,*)"entrar getHyperSlab WP"
                         if (blocks(j)%Background(self%waterPropsBkgIndex)%initialized) then
-                            !write(*,*)"tamanho dos fields entrada tempbkgd2 WP = ", tempBkgd%fields%getSize()
-                            tempBkgd2 = tempBkgd%getHyperSlab(blocks(j)%extents)
-                            !write(*,*)"tamanho dos fields saida tempbkgd2 WP = ", tempBkgd%fields%getSize()
+                            call tempBkgd%getHyperSlab(blocks(j)%extents, tempBkgd2)
                             call blocks(j)%Background(self%waterPropsBkgIndex)%append(tempBkgd2, appended)
-                            !write(*,*)"tamanho dos fields saida blocks WP = ", blocks(j)%Background(self%waterPropsBkgIndex)%fields%getSize()
                             call tempBkgd2%finalize()
-                            !write(*,*)"sair getHyperSlab WP"
                         end if
-                        !write(*,*)"A entrar no 2o if para o getHyperSlab WP"
-                        if (.not.blocks(j)%Background(self%waterPropsBkgIndex)%initialized) blocks(j)%Background(self%waterPropsBkgIndex) = tempBkgd%getHyperSlab(blocks(j)%extents)
+                        if (.not.blocks(j)%Background(self%waterPropsBkgIndex)%initialized) call tempBkgd%getHyperSlab(blocks(j)%extents, blocks(j)%Background(self%waterPropsBkgIndex))
                         !save last time already loaded
-                        !write(*,*)"Entrei no 2o if WP"
-                        !write(*,*)"self%currentsBkgIndex WP = ", self%waterPropsBkgIndex
-                        !write(*,*)"tamanho dos fields a saida dos blocks = ", blocks(j)%Background(self%waterPropsBkgIndex)%fields%getSize()
                         tempTime = blocks(j)%Background(self%waterPropsBkgIndex)%getDimExtents(Globals%Var%time)
                         if (self%lastWaterPropsReadTime == -1.0) self%lastWaterPropsReadTime = tempTime(2)
                         self%lastWaterPropsReadTime = min(tempTime(2), self%lastWaterPropsReadTime)
-                        !write(*,*)"sair getHyperSlab WP"
                     end do                    
                     !add bkg info to dict
-                    !write(*,*)"entrar fillBackgroundDict WP"
                     call Globals%fillBackgroundDict(self%waterPropsBkgIndex, tempBkgd%variables)
                     !clean out the temporary background data
                     call tempBkgd%finalize()
-                    !write(*,*)"sair fillBackgroundDict WP"
                 end if
             end do
         end if
     end if
-    !write(*,*)"Sai loadDataFromStack"
     end subroutine loadDataFromStack
 
     !---------------------------------------------------------------------------

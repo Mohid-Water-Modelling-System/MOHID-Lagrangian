@@ -26,6 +26,8 @@
     !                variables from integer(HID_T) to default integer, since HID_T
     !                is 64-bit in HDF5 >= 1.10 while the Fortran API expects
     !                32-bit integers for these arguments.
+    !                Converted getFullFile from function to subroutine with
+    !                intent(out) background_class to avoid implicit deep copies in ifx.
     !------------------------------------------------------------------------------
     
     module hdf5Parser_mod
@@ -116,15 +118,19 @@
     
     !---------------------------------------------------------------------------
     !> @author Ricardo Birjukovs Canelas - MARETEC
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.04
     !> @brief
-    !> instantiates and returns a background object with the data from a NC file
+    !> Instantiates a background object with the data from an HDF5 file.
+    !> Converted to subroutine to avoid implicit deep copies in Intel ifx.
     !> @param[in] self, fileName, varList, syntecticVar
+    !> @param[out] bkg
     !---------------------------------------------------------------------------
-    type(background_class) function getFullFile(self, fileName, varList, syntecticVar)
+    subroutine getFullFile(self, fileName, varList, syntecticVar, bkg)
     class(hdf5Reader_class), intent(in) :: self
     type(string), intent(in) :: fileName
     type(string), dimension(:), intent(in) :: varList
-    logical, dimension(:), intent(in) :: syntecticVar    
+    logical, dimension(:), intent(in) :: syntecticVar
+    type(background_class), intent(out) :: bkg    
     type(hdf5file_class) :: hdf5File
     type(generic_field_class), allocatable, dimension(:) :: backgrounDims
     type(generic_field_class), allocatable, dimension(:) :: gfield
@@ -174,38 +180,27 @@
     dimExtents = 0.0
     
     do i = 1, size(backgrounDims)
-        !write(*,*) "backgroundDims name = ", trim(backgrounDims(i)%name)
         if (backgrounDims(i)%name == Globals%Var%lon) then
             dimExtents(1,1) = backgrounDims(i)%getFieldMinBound()
-            !write(*,*) "dimExtents(1,1) = ", dimExtents(1,1)
             dimExtents(1,2) = backgrounDims(i)%getFieldMaxBound()
-            !write(*,*) "dimExtents(1,2) = ", dimExtents(1,2)
         else if (backgrounDims(i)%name == Globals%Var%lat) then
             dimExtents(2,1) = backgrounDims(i)%getFieldMinBound()
-            !write(*,*) "dimExtents(2,1) = ", dimExtents(2,1)
             dimExtents(2,2) = backgrounDims(i)%getFieldMaxBound()
-            !write(*,*) "dimExtents(2,2) = ", dimExtents(2,2)
         else if (backgrounDims(i)%name == Globals%Var%level) then
             dimExtents(3,1) = backgrounDims(i)%getFieldMinBound()
-            !write(*,*) "dimExtents(3,1) = ", dimExtents(3,1)
             dimExtents(3,2) = backgrounDims(i)%getFieldMaxBound()
-            !write(*,*) "dimExtents(3,2) = ", dimExtents(3,2)
         end if
     end do
     extents%pt = dimExtents(1,1)*ex + dimExtents(2,1)*ey + dimExtents(3,1)*ez
     pt = dimExtents(1,2)*ex + dimExtents(2,2)*ey + dimExtents(3,2)*ez
     extents%size = pt - extents%pt
     name = fileName%basename(strip_last_extension=.true.)
-    !For some reason this is not working
-    getFullFile = Background(1, name, extents, backgrounDims)
-    !write(*,*)"size gfield = ", size(gfield)
+    
+    call bkg%initialize(1, name, extents, backgrounDims)
     do i = 1, size(gfield)
-        !write(*,*) "Entrei gfield add = ", i
-        call getFullFile%add(gfield(i))
-        !write(*,*) "Sai gfield add = ", i
+        call bkg%add(gfield(i))
     end do
-    !write(*,*) "Sai do getFullFile"
-    end function getFullFile
+    end subroutine getFullFile
 
     !---------------------------------------------------------------------------
     !> @author Joao Sobrinho

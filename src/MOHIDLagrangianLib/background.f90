@@ -18,6 +18,12 @@
     !> vectorial fields, in 2, 3 or 4D, indexed to labeled 1D fields of dimensions.
     !> The fields are stored in a linked list, enabling trivial iteration.
     !------------------------------------------------------------------------------
+    ! REVISION HISTORY:
+    !   2026-12-04 - Pedro Montero (Intecmar):
+    !                Added initBackground subroutine for in-place initialization.
+    !                Converted getHyperSlab from function to subroutine and updated
+    !                getFieldSlice calls for Intel Fortran (ifx) compatibility.
+    !------------------------------------------------------------------------------
 
     module background_mod
 
@@ -47,6 +53,7 @@
         type(stringList_class) :: variables
     contains
     procedure :: add => addField
+    procedure :: initialize => initBackground
     procedure :: getDimIndex
     procedure :: getDimExtents
     procedure :: getVarByName4D
@@ -151,7 +158,26 @@
     call constructor%setDims(dims)
     !write(*,*) "Out constructor SetDims"
     end function constructor
-
+    
+    !---------------------------------------------------------------------------
+    !> @author Pedro Montero - Intecmar - 2026.12.04
+    !> @brief
+    !> In-place initializer for Background object to avoid temporary deep copies
+    !> when returning background_class by value in Intel LLVM (ifx).
+    !> @param[inout] self
+    !> @param[in] id, name, extents, dims 
+    !---------------------------------------------------------------------------
+    subroutine initBackground(self, id, name, extents, dims)
+    class(background_class), intent(inout) :: self
+    integer, intent(in) :: id
+    type(string), intent(in) :: name
+    type(box), intent(in) :: extents
+    type(generic_field_class), dimension(:), intent(in) :: dims
+    self%initialized = .true.
+    call self%setID(id, name)
+    call self%setExtents(extents)
+    call self%setDims(dims)
+    end subroutine initBackground
 
     !---------------------------------------------------------------------------
     !> @author Ricardo Birjukovs Canelas - MARETEC
@@ -448,13 +474,17 @@ do2:    do while(self%fields%moreValues())     ! loop while there are values to 
 
     !---------------------------------------------------------------------------
     !> @author Ricardo Birjukovs Canelas - MARETEC
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.04
     !> @brief
-    !> returns a background as a subset of another
+    !> Populates a background as a subset of another.
+    !> Converted to subroutine to avoid implicit deep copies in Intel ifx.
     !> @param[in] self, domain, time
+    !> @param[out] bkg
     !---------------------------------------------------------------------------
-    type(background_class) function getHyperSlab(self, domain, time)
+    subroutine getHyperSlab(self, domain, bkg, time)
     class(background_class), intent(in) :: self
     type(box), intent(in) :: domain
+    type(background_class), intent(out) :: bkg
     real(prec), intent(in), optional :: time(2)
     real(prec) :: ltime(2)
     type(generic_field_class), allocatable, dimension(:) :: backgrounDims, gfield
@@ -550,7 +580,7 @@ do2:    do while(self%fields%moreValues())     ! loop while there are values to 
             !write(*,*)"llbound(1):uubound(1) hyperslab = ", llbound(1), uubound(1)
             !write(*,*)"llbound(2):uubound(2) hyperslab = ", llbound(2), uubound(2)
             !write(*,*)"llbound(3):uubound(3) hyperslab = ", llbound(3), uubound(3)
-            gfield(i) = curr%getFieldSlice(llbound, uubound)
+            call curr%getFieldSlice(llbound, uubound, gfield(i))
             !if (allocated(gfield(i)%scalar3d%field)) then
             !    write(*,*)"tamanho final gfield 1 = ", size(gfield(i)%scalar3d%field,1)
             !    write(*,*)"tamanho final gfield 2 = ", size(gfield(i)%scalar3d%field,2)
@@ -594,11 +624,11 @@ do2:    do while(self%fields%moreValues())     ! loop while there are values to 
     !creating the sliced background
     !write(*,*)"extents e pt"
     
-    getHyperSlab = constructor(1, self%name, extents, backgrounDims)
-    getHyperSlab%gridIsCurvilinear = self%gridIsCurvilinear
+    call bkg%initialize(1, self%name, extents, backgrounDims)
+    bkg%gridIsCurvilinear = self%gridIsCurvilinear
     !write(*,*)"tamanho gfield = ", size(gfield)
     do i=1, size(gfield)
-        call getHyperSlab%add(gfield(i))
+        call bkg%add(gfield(i))
     end do
     !write(*,*)"acabei hyperslab add"
     if(.not.self%check()) then
@@ -606,7 +636,7 @@ do2:    do while(self%fields%moreValues())     ! loop while there are values to 
         call Log%put(outext)
         stop
     end if
-    end function getHyperSlab
+    end subroutine getHyperSlab
 
     subroutine setCurvedSliceBounds(self, domain, lower, upper)
     class(background_class), intent(in) :: self
@@ -831,7 +861,7 @@ do2:    do while(self%fields%moreValues())     ! loop while there are values to 
                     !write(*,*)"llbound(1):uubound(1) hyperslab = ", llbound(1), uubound(1)
                     !write(*,*)"llbound(2):uubound(2) hyperslab = ", llbound(2), uubound(2)
                     !write(*,*)"llbound(3):uubound(3) hyperslab = ", llbound(3), uubound(3)
-                    gfield(i) = aField%getFieldSlice(llbound, uubound)
+                    call aField%getFieldSlice(llbound, uubound, gfield(i))
                     !if (allocated(gfield(i)%scalar3d%field)) then
                     !    write(*,*)"tamanho final gfield 1 = ", size(gfield(i)%scalar3d%field,1)
                     !    write(*,*)"tamanho final gfield 2 = ", size(gfield(i)%scalar3d%field,2)

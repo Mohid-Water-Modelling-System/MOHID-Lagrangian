@@ -20,6 +20,14 @@
     !> data, such as names and units. An variable library is consulted when
     !> required, because even NetCDF CF compliance allows ambiguity.
     !------------------------------------------------------------------------------
+    ! REVISION HISTORY:
+    !   2026-12-04 - Pedro Montero (Intecmar):
+    !                Converted getFullFile from function to subroutine for Intel
+    !                Fortran (ifx) compatibility (avoids implicit deep copies of
+    !                background_class). Fixed dimension name assignment in
+    !                getVarDimensions_variable so lat writes to dimsArrays(1)
+    !                instead of overwriting lon in dimsArrays(2).
+    !------------------------------------------------------------------------------
 
     module netcdfParser_mod
 
@@ -97,15 +105,19 @@
     
     !---------------------------------------------------------------------------
     !> @author Ricardo Birjukovs Canelas - MARETEC
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.04
     !> @brief
-    !> instantiates and returns a background object with the data from a NC file
+    !> Instantiates a background object with the data from a NC file.
+    !> Converted from function to subroutine to avoid implicit deep copies in ifx.
     !> @param[in] self, fileName, varList, syntecticVar
+    !> @param[out] bkg
     !---------------------------------------------------------------------------
-    type(background_class) function getFullFile(self, fileName, varList, syntecticVar)
+    subroutine getFullFile(self, fileName, varList, syntecticVar, bkg)
     class(ncReader_class), intent(in) :: self
     type(string), intent(in) :: fileName
     type(string), dimension(:), intent(in) :: varList
-    logical, dimension(:), intent(in) :: syntecticVar    
+    logical, dimension(:), intent(in) :: syntecticVar
+    type(background_class), intent(out) :: bkg   
     type(ncfile_class) :: ncFile
     type(generic_field_class), allocatable, dimension(:) :: backgrounDims
     type(generic_field_class), allocatable, dimension(:) :: gfield
@@ -177,16 +189,16 @@
     extents%size = pt - extents%pt
     name = fileName%basename(strip_last_extension=.true.)
     !For some reason this is not working
-    getFullFile = Background(1, name, extents, backgrounDims)
+    call bkg%initialize(1, name, extents, backgrounDims)
     !write(*,*)"size gfield = ", size(gfield)
     do i = 1, size(gfield)
         !write(*,*) "Entrei gfield add = ", i
-        call getFullFile%add(gfield(i))
+        call bkg%add(gfield(i))
         !write(*,*) "Sai gfield add = ", i
     end do
     valorminimo = backgrounDims(3)%getFieldMinBound()
     !write(*,*) "Sai do getFullFile"
-    end function getFullFile
+   end subroutine getFullFile
 
     !---------------------------------------------------------------------------
     !> @author Ricardo Birjukovs Canelas - MARETEC
@@ -390,6 +402,7 @@
 
     !---------------------------------------------------------------------------
     !> @author Joao Sobrinho - Colab Atlantic
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.04
     !> @brief
     !> Reads the dimension fields from the nc file for a given variable.
     !> returns an array of scalar 1D fields, each with a name, units and data (includes Lat, Lon and Depth)
@@ -538,7 +551,7 @@
                                 !write(*,*)"initializing dimArrays(1) with dimName = ", dimName
                                 call dimsArrays(1)%initialize(dimName, dimUnits, tempRealArray1D)
                                 !write(*,*)"dimData k = ", trim(Globals%Var%getVarSimName(self%dimData(k)%name))
-                                dimsArrays(2)%name = Globals%Var%getVarSimName(self%dimData(k)%name)
+                                dimsArrays(1)%name = Globals%Var%getVarSimName(self%dimData(k)%name) ! Fix: avoid overwriting lon in dimsArrays(2)
                                 !write(*,*)"nome gravado = ", j, trim(dimsArrays(j)%name)
                             else
                                 call dimsArrays(j)%initialize(dimName, dimUnits, tempRealArray1D)
