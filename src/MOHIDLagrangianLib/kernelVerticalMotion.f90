@@ -21,6 +21,11 @@
     !> derivative of the state vector of a given tracer. n columns - n variables.
     !> This is the step were interpolation and physics actually happen.
     !------------------------------------------------------------------------------
+    ! REVISION HISTORY:
+    !   2026-12-04 - Pedro Montero (Intecmar):
+    !                Guarded division by dwz in LandIntThresholdValue against zero
+    !                values in dry/masked cells to prevent floating-point exceptions.
+    !------------------------------------------------------------------------------
 
     module kernelVerticalMotion_mod
 
@@ -119,6 +124,7 @@
 	!---------------------------------------------------------------------------
 	!> Modified @author Mohsen Shabani CRETUS - GFNL- 2025.09.12 | Email:shabani.mohsen@outlook.com
 	!> Modified @author Mohsen Shabani - CoLab+Atlantic- 2026.05.01 | Email:shabani.mohsen@outlook.com
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.04
     !> @brief
     !> Evaluate the LandIntThresholdValue value  for a given Threshold_value (land threshold value for the dist2bottom function).
     !> Threshold_value is the regarding the position of the particle form seabed in [meter]
@@ -151,7 +157,12 @@
 	! LandIntThresholdValue gives the value the dist2bottom for this threshold.
 	! u, v and w velocities for distance to the seabed(h(i) - bathymetry) < Rugosity reach to zero.    
 
-	LandIntThresholdValue = -1 +   (Threshold_value)/(sv%state(:,col_dwz))
+	! Guard against division by zero in dry/masked cells where dwz == 0
+    where (abs(sv%state(:,col_dwz)) > 1.0e-12_prec)
+        LandIntThresholdValue = -1.0_prec + (Threshold_value) / sv%state(:,col_dwz)
+    elsewhere
+        LandIntThresholdValue = -1.0_prec
+    end where
 		
 	end function  LandIntThresholdValue
 

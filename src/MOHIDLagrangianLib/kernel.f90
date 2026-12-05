@@ -24,6 +24,12 @@
     !> derivative of the state vector of a given tracer. n columns - n variables.
     !> This is the step were interpolation and physics actually happen.
     !------------------------------------------------------------------------------
+    ! REVISION HISTORY:
+    !   2026-12-04 - Pedro Montero (Intecmar):
+    !                Guarded division by dwz in distance2bottom against zero values
+    !                in dry/masked cells to prevent floating-point exceptions.
+    !------------------------------------------------------------------------------
+    
 	use, intrinsic :: ieee_arithmetic
 	use common_modules
     use stateVector_mod
@@ -436,7 +442,8 @@
     
     !---------------------------------------------------------------------------
     !> @author Joao Sobrinho - Colab Atlantic
-	!> Modified @author Mohsen Shabani - CoLab+Atlantic- 2026.05.01 | Email:shabani.mohsen@outlook.com	
+	!> Modified @author Mohsen Shabani - CoLab+Atlantic- 2026.05.01 | Email:shabani.mohsen@outlook.com
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.04
     !> @brief
     !> computes distance to bottom for all tracers (beware! does not yet consider water level)
     !> @param[in] self, sv, bdata, time
@@ -453,7 +460,12 @@
     tag = 'dist2bottom'
     col_dist2bottom = Utils%find_str(sv%varName, tag, .true.)
     !Need to add water elevation into account because in low depth areas the result will be wrong
-    sv%state(:,col_dist2bottom) = Globals%Mask%bedVal + (sv%state(:,3) - sv%state(:,col_bat)) / (sv%state(:,col_dwz))
+    ! Guard against division by zero in dry/masked cells where dwz == 0
+    where (abs(sv%state(:,col_dwz)) > 1.0e-12_prec)
+        sv%state(:,col_dist2bottom) = Globals%Mask%bedVal + (sv%state(:,3) - sv%state(:,col_bat)) / sv%state(:,col_dwz)
+    elsewhere
+        sv%state(:,col_dist2bottom) = Globals%Mask%bedVal
+    end where
     
     end subroutine distance2bottom
 
