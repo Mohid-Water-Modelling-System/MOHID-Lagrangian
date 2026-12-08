@@ -12,7 +12,15 @@
     !> Mohsen Shabani Email:shabani.mohsen@outlook.com	
     !
     ! DESCRIPTION:
-    !> Module that defines the different shared processes that can be shared between different types of tracers.
+    !> Module that defines the different shared processes 
+    !>that can be shared between different types of tracers.
+    !------------------------------------------------------------------------------
+    
+    ! REVISION HISTORY:
+    !   2026-12-08 - Pedro Montero (Intecmar):
+    !                Guarded optional vertical velocity (col_w /= MV_INT) in
+    !                LagrangianVelModification to prevent out-of-bounds access in
+    !                2D simulations without w.
     !------------------------------------------------------------------------------
     module kernelSharedProcesses_mod
 
@@ -1157,6 +1165,7 @@
     !---------------------------------------------------------------------------
 	!> Modified @author Mohsen Shabani CRETUS - GFNL- 2025.09.12 | Email:shabani.mohsen@outlook.com	
 	!> Modified @author Mohsen Shabani - CoLab+Atlantic- 2026.05.01 | Email:shabani.mohsen@outlook.com	
+    !> Modified @author Pedro Montero - Intecmar - 2026.12.08 | Email:pmontero@intecmar.gal	
     !> @brief
     !> Lagrangian Kernel, evaluate the velocities at given points
     !> using the interpolants and split the evaluation part from the solver module.
@@ -1314,13 +1323,20 @@
 
 !	New version: Method 2: more common and used method
 !	Log law for the inner turbulent boundary layer(the particles with the depth more than the last measurmet towards the seabed)
+! Guard against missing vertical velocity (w) in 2D simulations (col_w == MV_INT)
+W_asterisk = 0.0_prec
+if (col_w /= MV_INT) then
+    where (dist2bottom < threshold_bot_wat)
+        aux_r8 = max(sv%state(:,col_dwz), 0.05) / sv%state(:,col_rugosityVar_sv)
+        W_asterisk = var_hor_dt(:,col_w) * VonKarman / dlog(aux_r8)
+    end where
+end if
 
-	where (dist2bottom < threshold_bot_wat)
+where (dist2bottom < threshold_bot_wat)
 
-		aux_r8 = max(sv%state(:,col_dwz), 0.05) / sv%state(:,col_rugosityVar_sv)
-		U_asterisk = var_hor_dt(:,col_u) * VonKarman / dlog(aux_r8)
-		V_asterisk = var_hor_dt(:,col_v) * VonKarman / dlog(aux_r8)
-		W_asterisk = var_hor_dt(:,col_w) * VonKarman / dlog(aux_r8)
+    aux_r8 = max(sv%state(:,col_dwz), 0.05) / sv%state(:,col_rugosityVar_sv)
+    U_asterisk = var_hor_dt(:,col_u) * VonKarman / dlog(aux_r8)
+    V_asterisk = var_hor_dt(:,col_v) * VonKarman / dlog(aux_r8)
 
 		where (dist2bottom > LandIntThreshold_value)    !LandIntThreshold_value corresponded to bed-load/land thickness
 			!--- Case 1: water column above bed-load/land interaction
